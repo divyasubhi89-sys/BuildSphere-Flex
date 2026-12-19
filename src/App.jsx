@@ -67,6 +67,151 @@ const constructionTypes = [
   }
 ]
 
+const workActivitiesByCategory = {
+  Foundation: [
+    'Site excavation',
+    'Soil preparation',
+    'PCC work',
+    'Footing reinforcement',
+    'Concrete pouring',
+    'Foundation curing'
+  ],
+
+  'Structural Work': [
+    'Column reinforcement',
+    'Beam reinforcement',
+    'Slab reinforcement',
+    'Formwork',
+    'Concrete pouring',
+    'Curing'
+  ],
+
+  Brickwork: [
+    'Brick laying',
+    'Mortar preparation',
+    'Wall construction',
+    'Joint finishing'
+  ],
+
+  Plastering: [
+    'Surface preparation',
+    'Internal plastering',
+    'External plastering',
+    'Curing'
+  ],
+
+  Roofing: [
+    'Roof framework',
+    'Roof installation',
+    'Waterproofing',
+    'Finishing'
+  ],
+
+  Flooring: [
+    'Floor preparation',
+    'Tile laying',
+    'Grouting',
+    'Floor polishing'
+  ],
+
+  Painting: [
+    'Surface cleaning',
+    'Putty application',
+    'Primer coating',
+    'First coat painting',
+    'Final coat painting'
+  ],
+
+  Demolition: [
+    'Site inspection',
+    'Wall removal',
+    'Debris clearance'
+  ],
+
+  'Wall Repair': [
+    'Crack inspection',
+    'Surface preparation',
+    'Crack filling',
+    'Wall finishing'
+  ],
+
+  'Electrical Repair': [
+    'Wiring inspection',
+    'Cable replacement',
+    'Switch installation',
+    'Testing'
+  ],
+
+  'Plumbing Repair': [
+    'Pipe inspection',
+    'Leak repair',
+    'Pipe replacement',
+    'Water testing'
+  ]
+    'Structural Repair': [
+    'Structural inspection',
+    'Crack assessment',
+    'Reinforcement repair',
+    'Concrete repair'
+  ],
+
+  'Crack Repair': [
+    'Crack inspection',
+    'Crack cleaning',
+    'Crack filling',
+    'Surface finishing'
+  ],
+
+  'Masonry Restoration': [
+    'Masonry inspection',
+    'Damaged brick removal',
+    'Brick replacement',
+    'Joint finishing'
+  ],
+
+  Waterproofing: [
+    'Surface preparation',
+    'Waterproof coating',
+    'Leak testing',
+    'Protective finishing'
+  ],
+
+  'Roof Restoration': [
+    'Roof inspection',
+    'Damaged material removal',
+    'Roof repair',
+    'Waterproofing'
+  ],
+
+  'Electrical Work': [
+    'Electrical layout',
+    'Conduit installation',
+    'Wiring',
+    'Electrical testing'
+  ],
+
+  Plumbing: [
+    'Pipe layout',
+    'Pipe installation',
+    'Fixture installation',
+    'Leak testing'
+  ],
+
+  Finishing: [
+    'Surface preparation',
+    'Putty application',
+    'Painting',
+    'Final inspection'
+  ],
+
+  'Custom Work': [
+    'Site inspection',
+    'Work planning',
+    'Custom activity'
+  ]
+}
+
+
 
 const defaultWidgets = [
   'projects',
@@ -193,6 +338,8 @@ const selectedConstruction = constructionTypes.find(
 const availableCategories = selectedConstruction
   ? selectedConstruction.categories
   : []
+  const availableActivities =
+  workActivitiesByCategory[projectForm.work_category] || []
   const [editingProject, setEditingProject] = useState(null)
   const [projectSearch, setProjectSearch] = useState('')
   const [projectFilter, setProjectFilter] = useState('All')
@@ -1310,6 +1457,44 @@ function startEditingProject(project) {
   </>
 )}
 
+{projectForm.work_category && (
+  <div className="form-group">
+    <label>Work Activities</label>
+
+    <p>Select the activities required for this work.</p>
+
+    {availableActivities.length === 0 ? (
+      <p>No predefined activities available.</p>
+    ) : (
+      availableActivities.map((activity) => (
+        <label key={activity}>
+          <input
+            type="checkbox"
+            checked={projectForm.work_activities.includes(activity)}
+            onChange={(e) => {
+              const currentActivities =
+                projectForm.work_activities || []
+
+              const updatedActivities = e.target.checked
+                ? [...currentActivities, activity]
+                : currentActivities.filter(
+                    (item) => item !== activity
+                  )
+
+              handleProjectField(
+                'work_activities',
+                updatedActivities
+              )
+            }}
+          />
+          {activity}
+        </label>
+      ))
+    )}
+  </div>
+)}
+
+
 
                     <div className="project-form-grid">
                       <div>
@@ -1318,9 +1503,10 @@ function startEditingProject(project) {
                         <input
                           type="date"
                           value={projectForm.start_date}
-                          onChange={(e) =>
-                            handleProjectField('start_date', e.target.value)
-                          }
+                          onChange={(e) => {
+  handleProjectField('work_category', e.target.value)
+  handleProjectField('work_activities', [])
+}}
                         />
                       </div>
 
