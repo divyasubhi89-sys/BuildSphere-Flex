@@ -568,6 +568,67 @@ const availableCategories = selectedConstruction
     setSavingProject(false)
   }
 
+async function createProject(event) {
+  event.preventDefault()
+  clearMessages()
+
+  if (!session?.user || !projectForm.name.trim()) {
+    setError('Please enter a project name.')
+    return
+  }
+
+  if (!projectForm.project_type) {
+    setError('Please select a construction type.')
+    return
+  }
+
+  if (!projectForm.work_category) {
+    setError('Please select a work category.')
+    return
+  }
+
+  const progress = Number(projectForm.progress)
+
+  if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+    setError('Progress must be between 0 and 100.')
+    return
+  }
+
+  setSavingProject(true)
+
+  const projectData = {
+    name: projectForm.name.trim(),
+    description: projectForm.description.trim(),
+    start_date: projectForm.start_date || null,
+    due_date: projectForm.due_date || null,
+    status: projectForm.status,
+    progress,
+    project_type: projectForm.project_type,
+    work_category: projectForm.work_category,
+    work_activities: projectForm.work_activities || []
+  }
+
+  const { data, error } = await supabase
+    .from('projects')
+    .insert({
+      ...projectData,
+      user_id: session.user.id
+    })
+    .select('*')
+    .single()
+
+  if (error) {
+    setError('Could not create project: ' + error.message)
+  } else {
+    setProjects((previous) => [data, ...previous])
+    setProjectForm(emptyProjectForm)
+    setMessage('Project created successfully!')
+  }
+
+  setSavingProject(false)
+}
+
+
   async function createTask(event) {
     event.preventDefault()
     clearMessages()
@@ -704,6 +765,7 @@ const availableCategories = selectedConstruction
   }
 
   async function updateProject(event) {
+
     event.preventDefault()
     clearMessages()
 
