@@ -764,75 +764,94 @@ async function createProject(event) {
     }
   }
 
-  async function updateProject(event) {
+  
+async function updateProject(event) {
+  event.preventDefault()
+  clearMessages()
 
-    event.preventDefault()
-    clearMessages()
+  if (!editingProject || !session?.user) return
 
-    if (!editingProject || !session?.user) return
-
-    if (!projectForm.name.trim()) {
-      setError('Please enter a project name.')
-      return
-    }
-
-    const progress = Number(projectForm.progress)
-
-    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
-      setError('Progress must be between 0 and 100.')
-      return
-    }
-
-    setSavingProject(true)
-
-    const { data, error } = await supabase
-      .from('projects')
-      .update({
-        name: projectForm.name.trim(),
-        description: projectForm.description.trim(),
-        start_date: projectForm.start_date || null,
-        due_date: projectForm.due_date || null,
-        status: projectForm.status,
-        progress,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', editingProject.id)
-      .eq('user_id', session.user.id)
-      .select('*')
-      .single()
-
-    if (error) {
-      setError('Could not update project: ' + error.message)
-    } else {
-      setProjects((previous) =>
-        previous.map((project) =>
-          project.id === data.id ? data : project
-        )
-      )
-
-      setEditingProject(null)
-      setProjectForm(emptyProjectForm)
-      setMessage('Project updated successfully!')
-    }
-
-    setSavingProject(false)
+  if (!projectForm.name.trim()) {
+    setError('Please enter a project name.')
+    return
   }
 
-  function startEditingProject(project) {
-    clearMessages()
-    setEditingProject(project)
+  if (!projectForm.project_type) {
+    setError('Please select a construction type.')
+    return
+  }
 
-    setProjectForm({
-      name: project.name || '',
-      description: project.description || '',
-      start_date: project.start_date || '',
-      due_date: project.due_date || '',
-      status: project.status || 'Not Started',
-      progress: project.progress ?? 0
+  if (!projectForm.work_category) {
+    setError('Please select a work category.')
+    return
+  }
+
+  const progress = Number(projectForm.progress)
+
+  if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+    setError('Progress must be between 0 and 100.')
+    return
+  }
+
+  setSavingProject(true)
+
+  const { data, error } = await supabase
+    .from('projects')
+    .update({
+      name: projectForm.name.trim(),
+      description: projectForm.description.trim(),
+      start_date: projectForm.start_date || null,
+      due_date: projectForm.due_date || null,
+      status: projectForm.status,
+      progress,
+      project_type: projectForm.project_type,
+      work_category: projectForm.work_category,
+      work_activities: projectForm.work_activities || [],
+      updated_at: new Date().toISOString()
     })
+    .eq('id', editingProject.id)
+    .eq('user_id', session.user.id)
+    .select('*')
+    .single()
 
-    setActiveQuickAction('New Project')
+  if (error) {
+    setError('Could not update project: ' + error.message)
+  } else {
+    setProjects((previous) =>
+      previous.map((project) =>
+        project.id === data.id ? data : project
+      )
+    )
+
+    setEditingProject(null)
+    setProjectForm(emptyProjectForm)
+    setMessage('Project updated successfully!')
   }
+
+  setSavingProject(false)
+}
+
+
+  
+function startEditingProject(project) {
+  clearMessages()
+  setEditingProject(project)
+
+  setProjectForm({
+    name: project.name || '',
+    description: project.description || '',
+    start_date: project.start_date || '',
+    due_date: project.due_date || '',
+    status: project.status || 'Not Started',
+    progress: project.progress ?? 0,
+    project_type: project.project_type || '',
+    work_category: project.work_category || '',
+    work_activities: project.work_activities || []
+  })
+
+  setActiveQuickAction('New Project')
+}
+
 
   function cancelProjectEdit() {
     setEditingProject(null)
