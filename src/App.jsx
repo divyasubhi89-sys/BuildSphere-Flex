@@ -76,7 +76,6 @@ const workActivitiesByCategory = {
     'Concrete pouring',
     'Foundation curing'
   ],
-
   'Structural Work': [
     'Column reinforcement',
     'Beam reinforcement',
@@ -85,35 +84,30 @@ const workActivitiesByCategory = {
     'Concrete pouring',
     'Curing'
   ],
-
   Brickwork: [
     'Brick laying',
     'Mortar preparation',
     'Wall construction',
     'Joint finishing'
   ],
-
   Plastering: [
     'Surface preparation',
     'Internal plastering',
     'External plastering',
     'Curing'
   ],
-
   Roofing: [
     'Roof framework',
     'Roof installation',
     'Waterproofing',
     'Finishing'
   ],
-
   Flooring: [
     'Floor preparation',
     'Tile laying',
     'Grouting',
     'Floor polishing'
   ],
-
   Painting: [
     'Surface cleaning',
     'Putty application',
@@ -121,97 +115,93 @@ const workActivitiesByCategory = {
     'First coat painting',
     'Final coat painting'
   ],
-
   Demolition: [
     'Site inspection',
     'Wall removal',
     'Debris clearance'
   ],
-
   'Wall Repair': [
     'Crack inspection',
     'Surface preparation',
     'Crack filling',
     'Wall finishing'
   ],
-
   'Electrical Repair': [
     'Wiring inspection',
     'Cable replacement',
     'Switch installation',
     'Testing'
   ],
-
   'Plumbing Repair': [
     'Pipe inspection',
     'Leak repair',
     'Pipe replacement',
     'Water testing'
   ],
-    'Structural Repair': [
+  'Structural Repair': [
     'Structural inspection',
     'Crack assessment',
     'Reinforcement repair',
     'Concrete repair'
   ],
-
   'Crack Repair': [
     'Crack inspection',
     'Crack cleaning',
     'Crack filling',
     'Surface finishing'
   ],
-
   'Masonry Restoration': [
     'Masonry inspection',
     'Damaged brick removal',
     'Brick replacement',
     'Joint finishing'
   ],
-
   Waterproofing: [
     'Surface preparation',
     'Waterproof coating',
     'Leak testing',
     'Protective finishing'
   ],
-
   'Roof Restoration': [
     'Roof inspection',
     'Damaged material removal',
     'Roof repair',
     'Waterproofing'
   ],
-
   'Electrical Work': [
     'Electrical layout',
     'Conduit installation',
     'Wiring',
     'Electrical testing'
   ],
-
   Plumbing: [
     'Pipe layout',
     'Pipe installation',
     'Fixture installation',
     'Leak testing'
   ],
-
   Finishing: [
     'Surface preparation',
     'Putty application',
     'Painting',
     'Final inspection'
   ],
-
   'Custom Work': [
     'Site inspection',
     'Work planning',
     'Custom activity'
   ]
 }
+function getActivitiesForCategory(category) {
+  const selectedCategory = (category || '').trim().toLowerCase()
 
+  const matchedCategory = Object.entries(workActivitiesByCategory).find(
+    ([categoryName]) =>
+      categoryName.trim().toLowerCase() === selectedCategory
+  )
 
+  return matchedCategory ? matchedCategory[1] : []
+}
 
 const defaultWidgets = [
   'projects',
@@ -273,7 +263,6 @@ const modules = [
   }
 ]
 
-
 const emptyProjectForm = {
   name: '',
   description: '',
@@ -283,9 +272,9 @@ const emptyProjectForm = {
   progress: 0,
   project_type: '',
   work_category: '',
-  work_activities: []
+  work_activities: [],
+  work_activity_status: {}
 }
-
 
 const emptyTaskForm = {
   project_id: '',
@@ -330,16 +319,6 @@ export default function App() {
   const [savingTask, setSavingTask] = useState(false)
 
   const [projectForm, setProjectForm] = useState(emptyProjectForm)
-
-const selectedConstruction = constructionTypes.find(
-  (item) => item.name === projectForm.project_type
-)
-
-const availableCategories = selectedConstruction
-  ? selectedConstruction.categories
-  : []
-  const availableActivities =
-  workActivitiesByCategory[projectForm.work_category] || []
   const [editingProject, setEditingProject] = useState(null)
   const [projectSearch, setProjectSearch] = useState('')
   const [projectFilter, setProjectFilter] = useState('All')
@@ -361,6 +340,18 @@ const availableCategories = selectedConstruction
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [saving, setSaving] = useState(false)
+
+  const selectedConstruction = constructionTypes.find(
+    (item) => item.name === projectForm.project_type
+  )
+
+  const availableCategories = selectedConstruction
+    ? selectedConstruction.categories
+    : []
+
+  const availableActivities = getActivitiesForCategory(
+  projectForm.work_category
+)
 
   useEffect(() => {
     let mounted = true
@@ -443,9 +434,7 @@ const availableCategories = selectedConstruction
       if (!active) return
 
       if (profileResult.error) {
-        setError(
-          'Profile loading error: ' + profileResult.error.message
-        )
+        setError('Profile loading error: ' + profileResult.error.message)
       } else {
         setProfile(profileResult.data)
       }
@@ -490,17 +479,13 @@ const availableCategories = selectedConstruction
       }
 
       if (projectsResult.error) {
-        setError(
-          'Projects loading error: ' + projectsResult.error.message
-        )
+        setError('Projects loading error: ' + projectsResult.error.message)
       } else {
         setProjects(projectsResult.data || [])
       }
 
       if (tasksResult.error) {
-        setError(
-          'Tasks loading error: ' + tasksResult.error.message
-        )
+        setError('Tasks loading error: ' + tasksResult.error.message)
       } else {
         setTasks(tasksResult.data || [])
       }
@@ -631,10 +616,9 @@ const availableCategories = selectedConstruction
   }
 
   function openModule(title) {
-    setRecentItems((previous) => [
-      title,
-      ...previous.filter((item) => item !== title)
-    ].slice(0, 5))
+    setRecentItems((previous) =>
+      [title, ...previous.filter((item) => item !== title)].slice(0, 5)
+    )
 
     if (title === 'My Projects') {
       openQuickAction('New Project')
@@ -655,10 +639,9 @@ const availableCategories = selectedConstruction
       setProjectForm(emptyProjectForm)
     }
 
-    setRecentItems((previous) => [
-      action,
-      ...previous.filter((item) => item !== action)
-    ].slice(0, 5))
+    setRecentItems((previous) =>
+      [action, ...previous.filter((item) => item !== action)].slice(0, 5)
+    )
   }
 
   function handleProjectField(field, value) {
@@ -677,6 +660,16 @@ const availableCategories = selectedConstruction
       return
     }
 
+    if (!projectForm.project_type) {
+      setError('Please select a construction type.')
+      return
+    }
+
+    if (!projectForm.work_category) {
+      setError('Please select a work category.')
+      return
+    }
+
     const progress = Number(projectForm.progress)
 
     if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
@@ -686,95 +679,42 @@ const availableCategories = selectedConstruction
 
     setSavingProject(true)
 
-    const projectData = {
-      name: projectForm.name.trim(),
-      description: projectForm.description.trim(),
-      start_date: projectForm.start_date || null,
-      due_date: projectForm.due_date || null,
-      status: projectForm.status,
-      progress
+    try {
+      const projectData = {
+        name: projectForm.name.trim(),
+        description: projectForm.description.trim(),
+        start_date: projectForm.start_date || null,
+        due_date: projectForm.due_date || null,
+        status: projectForm.status,
+        progress,
+        project_type: projectForm.project_type,
+        work_category: projectForm.work_category,
+        work_activities: projectForm.work_activities || [],
+        work_activity_status: projectForm.work_activity_status || {}
+      }
+
+      const { data, error } = await supabase
+        .from('projects')
+        .insert({
+          ...projectData,
+          user_id: session.user.id
+        })
+        .select('*')
+        .single()
+
+      if (error) {
+        setError('Could not create project: ' + error.message)
+      } else {
+        setProjects((previous) => [data, ...previous])
+        setProjectForm(emptyProjectForm)
+        setMessage('Project created successfully!')
+      }
+    } catch (err) {
+      setError('Could not create project: ' + err.message)
+    } finally {
+      setSavingProject(false)
     }
-
-    const { data, error } = await supabase
-      .from('projects')
-      .insert({
-        ...projectData,
-        user_id: session.user.id
-      })
-      .select('*')
-      .single()
-
-    if (error) {
-      setError('Could not create project: ' + error.message)
-    } else {
-      setProjects((previous) => [data, ...previous])
-      setProjectForm(emptyProjectForm)
-      setMessage('Project created successfully!')
-    }
-
-    setSavingProject(false)
   }
-
-async function createProject(event) {
-  event.preventDefault()
-  clearMessages()
-
-  if (!session?.user || !projectForm.name.trim()) {
-    setError('Please enter a project name.')
-    return
-  }
-
-  if (!projectForm.project_type) {
-    setError('Please select a construction type.')
-    return
-  }
-
-  if (!projectForm.work_category) {
-    setError('Please select a work category.')
-    return
-  }
-
-  const progress = Number(projectForm.progress)
-
-  if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
-    setError('Progress must be between 0 and 100.')
-    return
-  }
-
-  setSavingProject(true)
-
-  const projectData = {
-    name: projectForm.name.trim(),
-    description: projectForm.description.trim(),
-    start_date: projectForm.start_date || null,
-    due_date: projectForm.due_date || null,
-    status: projectForm.status,
-    progress,
-    project_type: projectForm.project_type,
-    work_category: projectForm.work_category,
-    work_activities: projectForm.work_activities || []
-  }
-
-  const { data, error } = await supabase
-    .from('projects')
-    .insert({
-      ...projectData,
-      user_id: session.user.id
-    })
-    .select('*')
-    .single()
-
-  if (error) {
-    setError('Could not create project: ' + error.message)
-  } else {
-    setProjects((previous) => [data, ...previous])
-    setProjectForm(emptyProjectForm)
-    setMessage('Project created successfully!')
-  }
-
-  setSavingProject(false)
-}
-
 
   async function createTask(event) {
     event.preventDefault()
@@ -833,9 +773,7 @@ async function createProject(event) {
       setError('Could not update task: ' + error.message)
     } else {
       setTasks((previous) =>
-        previous.map((item) =>
-          item.id === data.id ? data : item
-        )
+        previous.map((item) => item.id === data.id ? data : item)
       )
 
       setMessage(
@@ -876,9 +814,7 @@ async function createProject(event) {
       setError('Could not edit task: ' + error.message)
     } else {
       setTasks((previous) =>
-        previous.map((item) =>
-          item.id === data.id ? data : item
-        )
+        previous.map((item) => item.id === data.id ? data : item)
       )
 
       setMessage('Task updated successfully!')
@@ -911,94 +847,96 @@ async function createProject(event) {
     }
   }
 
-  
-async function updateProject(event) {
-  event.preventDefault()
-  clearMessages()
+  async function updateProject(event) {
+    event.preventDefault()
+    clearMessages()
 
-  if (!editingProject || !session?.user) return
+    if (!editingProject || !session?.user) return
 
-  if (!projectForm.name.trim()) {
-    setError('Please enter a project name.')
-    return
+    if (!projectForm.name.trim()) {
+      setError('Please enter a project name.')
+      return
+    }
+
+    if (!projectForm.project_type) {
+      setError('Please select a construction type.')
+      return
+    }
+
+    if (!projectForm.work_category) {
+      setError('Please select a work category.')
+      return
+    }
+
+    const progress = Number(projectForm.progress)
+
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+      setError('Progress must be between 0 and 100.')
+      return
+    }
+
+    setSavingProject(true)
+
+    try {
+      const { data, error } = await supabase
+        .from('projects')
+        .update({
+          name: projectForm.name.trim(),
+          description: projectForm.description.trim(),
+          start_date: projectForm.start_date || null,
+          due_date: projectForm.due_date || null,
+          status: projectForm.status,
+          progress,
+          project_type: projectForm.project_type,
+          work_category: projectForm.work_category,
+          work_activities: projectForm.work_activities || [],
+          work_activity_status: projectForm.work_activity_status || {},
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', editingProject.id)
+        .eq('user_id', session.user.id)
+        .select('*')
+        .single()
+
+      if (error) {
+        setError('Could not update project: ' + error.message)
+      } else {
+        setProjects((previous) =>
+          previous.map((project) =>
+            project.id === data.id ? data : project
+          )
+        )
+
+        setEditingProject(null)
+        setProjectForm(emptyProjectForm)
+        setMessage('Project updated successfully!')
+      }
+    } catch (err) {
+      setError('Could not update project: ' + err.message)
+    } finally {
+      setSavingProject(false)
+    }
   }
 
-  if (!projectForm.project_type) {
-    setError('Please select a construction type.')
-    return
-  }
+  function startEditingProject(project) {
+    clearMessages()
+    setEditingProject(project)
 
-  if (!projectForm.work_category) {
-    setError('Please select a work category.')
-    return
-  }
-
-  const progress = Number(projectForm.progress)
-
-  if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
-    setError('Progress must be between 0 and 100.')
-    return
-  }
-
-  setSavingProject(true)
-
-  const { data, error } = await supabase
-    .from('projects')
-    .update({
-      name: projectForm.name.trim(),
-      description: projectForm.description.trim(),
-      start_date: projectForm.start_date || null,
-      due_date: projectForm.due_date || null,
-      status: projectForm.status,
-      progress,
-      project_type: projectForm.project_type,
-      work_category: projectForm.work_category,
-      work_activities: projectForm.work_activities || [],
-      updated_at: new Date().toISOString()
+    setProjectForm({
+      name: project.name || '',
+      description: project.description || '',
+      start_date: project.start_date || '',
+      due_date: project.due_date || '',
+      status: project.status || 'Not Started',
+      progress: project.progress ?? 0,
+      project_type: project.project_type || '',
+      work_category: project.work_category || '',
+      work_activities: project.work_activities || [],
+      work_activity_status: project.work_activity_status || {}
     })
-    .eq('id', editingProject.id)
-    .eq('user_id', session.user.id)
-    .select('*')
-    .single()
 
-  if (error) {
-    setError('Could not update project: ' + error.message)
-  } else {
-    setProjects((previous) =>
-      previous.map((project) =>
-        project.id === data.id ? data : project
-      )
-    )
-
-    setEditingProject(null)
-    setProjectForm(emptyProjectForm)
-    setMessage('Project updated successfully!')
+    setActiveQuickAction('New Project')
   }
-
-  setSavingProject(false)
-}
-
-
-  
-function startEditingProject(project) {
-  clearMessages()
-  setEditingProject(project)
-
-  setProjectForm({
-    name: project.name || '',
-    description: project.description || '',
-    start_date: project.start_date || '',
-    due_date: project.due_date || '',
-    status: project.status || 'Not Started',
-    progress: project.progress ?? 0,
-    project_type: project.project_type || '',
-    work_category: project.work_category || '',
-    work_activities: project.work_activities || []
-  })
-
-  setActiveQuickAction('New Project')
-}
-
 
   function cancelProjectEdit() {
     setEditingProject(null)
@@ -1122,12 +1060,8 @@ function startEditingProject(project) {
     const filteredProjects = projects
       .filter((project) => {
         const matchesSearch =
-          (project.name || '')
-            .toLowerCase()
-            .includes(projectSearch.toLowerCase()) ||
-          (project.description || '')
-            .toLowerCase()
-            .includes(projectSearch.toLowerCase())
+          (project.name || '').toLowerCase().includes(projectSearch.toLowerCase()) ||
+          (project.description || '').toLowerCase().includes(projectSearch.toLowerCase())
 
         const matchesFilter =
           projectFilter === 'All' || project.status === projectFilter
@@ -1138,40 +1072,31 @@ function startEditingProject(project) {
         switch (projectSort) {
           case 'oldest':
             return new Date(a.created_at) - new Date(b.created_at)
-
           case 'deadline_earliest':
             return (a.due_date || '9999-12-31').localeCompare(
               b.due_date || '9999-12-31'
             )
-
           case 'deadline_latest':
             return (b.due_date || '').localeCompare(a.due_date || '')
-
           case 'progress_high':
             return Number(b.progress || 0) - Number(a.progress || 0)
-
           case 'progress_low':
             return Number(a.progress || 0) - Number(b.progress || 0)
-
           default:
             return new Date(b.created_at) - new Date(a.created_at)
         }
       })
 
     const totalProjects = projects.length
-
     const completedProjects = projects.filter(
       (project) => project.status === 'Completed'
     ).length
-
     const inProgressProjects = projects.filter(
       (project) => project.status === 'In Progress'
     ).length
-
     const notStartedProjects = projects.filter(
       (project) => project.status === 'Not Started'
     ).length
-
     const onHoldProjects = projects.filter(
       (project) => project.status === 'On Hold'
     ).length
@@ -1189,9 +1114,7 @@ function startEditingProject(project) {
     today.setHours(0, 0, 0, 0)
 
     const deadlineProjects = projects.filter(
-      (project) =>
-        project.due_date &&
-        project.status !== 'Completed'
+      (project) => project.due_date && project.status !== 'Completed'
     )
 
     const overdueProjects = deadlineProjects.filter((project) => {
@@ -1201,17 +1124,14 @@ function startEditingProject(project) {
 
     const upcomingProjects = deadlineProjects.filter((project) => {
       const deadline = new Date(`${project.due_date}T00:00:00`)
-
       const daysLeft = Math.ceil(
         (deadline - today) / (1000 * 60 * 60 * 24)
       )
-
       return daysLeft >= 0 && daysLeft <= 7
     })
 
     const getDaysRemaining = (dueDate) => {
       const deadline = new Date(`${dueDate}T00:00:00`)
-
       return Math.ceil(
         (deadline - today) / (1000 * 60 * 60 * 24)
       )
@@ -1274,7 +1194,6 @@ function startEditingProject(project) {
               <h3>Customize your workspace</h3>
 
               <label>Workspace name</label>
-
               <input
                 value={workspaceName}
                 onChange={(e) => setWorkspaceName(e.target.value)}
@@ -1292,7 +1211,6 @@ function startEditingProject(project) {
                       checked={widgets.includes(item.id)}
                       onChange={() => toggleWidget(item.id)}
                     />
-
                     <span>{item.icon} {item.title}</span>
                   </label>
                 ))}
@@ -1321,7 +1239,6 @@ function startEditingProject(project) {
               .map((item) => (
                 <article className="module-card" key={item.id}>
                   <span className="module-icon">{item.icon}</span>
-
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
 
@@ -1350,19 +1267,15 @@ function startEditingProject(project) {
                 <button onClick={() => openQuickAction('New Project')}>
                   📁 New Project
                 </button>
-
                 <button onClick={() => openQuickAction('Quick Calculator')}>
                   🧮 Quick Calculator
                 </button>
-
                 <button onClick={() => openQuickAction('Upload Document')}>
                   📤 Upload Document
                 </button>
-
                 <button onClick={() => openQuickAction('Generate Report')}>
                   📊 Generate Report
                 </button>
-
                 <button onClick={() => openQuickAction('Search Everything')}>
                   🔍 Search Everything
                 </button>
@@ -1388,25 +1301,17 @@ function startEditingProject(project) {
 
               {activeQuickAction === 'New Project' && (
                 <div>
-                  <form
-                    onSubmit={
-                      editingProject ? updateProject : createProject
-                    }
-                  >
+                  <form onSubmit={editingProject ? updateProject : createProject}>
                     <label>Project name</label>
-
                     <input
                       value={projectForm.name}
-                      onChange={(e) =>
-                        handleProjectField('name', e.target.value)
-                      }
+                      onChange={(e) => handleProjectField('name', e.target.value)}
                       placeholder="Enter project name"
                       required
                       maxLength={150}
                     />
 
                     <label>Project description</label>
-
                     <textarea
                       value={projectForm.description}
                       onChange={(e) =>
@@ -1416,120 +1321,154 @@ function startEditingProject(project) {
                       rows={3}
                     />
 
-<label>Construction Type</label>
+                    <label>Construction Type</label>
+                    <select
+                      value={projectForm.project_type}
+                      onChange={(e) => {
+                        handleProjectField('project_type', e.target.value)
+                        handleProjectField('work_category', '')
+                        handleProjectField('work_activities', [])
+                        handleProjectField('work_activity_status', {})
+                      }}
+                      required
+                    >
+                      <option value="">Select construction type</option>
+                      {constructionTypes.map((item) => (
+                        <option key={item.name} value={item.name}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
 
-<select
-  value={projectForm.project_type}
-  onChange={(e) => {
-    handleProjectField('project_type', e.target.value)
-    handleProjectField('work_category', '')
-    handleProjectField('work_activities', [])
-  }}
-  required
->
-  <option value="">Select construction type</option>
+                    {projectForm.project_type && (
+                      <>
+                        <label>Work Category</label>
+                        <select
+                          value={projectForm.work_category}
+                          onChange={(e) => {
+                            handleProjectField('work_category', e.target.value)
+                            handleProjectField('work_activities', [])
+                            handleProjectField('work_activity_status', {})
+                          }}
+                          required
+                        >
+                          <option value="">Select work category</option>
+                          {availableCategories.map((category) => (
+                            <option key={category} value={category}>
+                              {category}
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    )}
 
-  {constructionTypes.map((item) => (
-    <option key={item.name} value={item.name}>
-      {item.name}
-    </option>
-  ))}
-</select>
+                    {projectForm.work_category && (
+                      <div className="form-group">
+                        <label>Work Activities</label>
+                        <p>Select the activities required for this work.</p>
 
-{projectForm.project_type && (
-  <>
-    <label>Work Category</label>
+                        {availableActivities.length === 0 ? (
+                          <p>No predefined activities available.</p>
+                        ) : (
+                          availableActivities.map((activity) => (
+                            <div key={activity} className="activity-item">
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={projectForm.work_activities.includes(activity)}
+                                  onChange={(e) => {
+                                    const currentActivities =
+                                      projectForm.work_activities || []
 
-    <select
-      value={projectForm.work_category}
-      onChange={(e) =>
-        handleProjectField('work_category', e.target.value)
-      }
-    >
-      <option value="">Select work category</option>
+                                    const updatedActivities = e.target.checked
+                                      ? [...currentActivities, activity]
+                                      : currentActivities.filter(
+                                          (item) => item !== activity
+                                        )
 
-      {availableCategories.map((category) => (
-        <option key={category} value={category}>
-          {category}
-        </option>
-      ))}
-    </select>
-  </>
-)}
+                                    const updatedStatuses = {
+                                      ...projectForm.work_activity_status
+                                    }
 
-{projectForm.work_category && (
-  <div className="form-group">
-    <label>Work Activities</label>
+                                    if (e.target.checked) {
+                                      updatedStatuses[activity] = 'Pending'
+                                    } else {
+                                      delete updatedStatuses[activity]
+                                    }
 
-    <p>Select the activities required for this work.</p>
+                                    handleProjectField(
+                                      'work_activities',
+                                      updatedActivities
+                                    )
+                                    handleProjectField(
+                                      'work_activity_status',
+                                      updatedStatuses
+                                    )
+                                  }}
+                                />
+                                {activity}
+                              </label>
 
-    {availableActivities.length === 0 ? (
-      <p>No predefined activities available.</p>
-    ) : (
-      availableActivities.map((activity) => (
-        <label key={activity}>
-          <input
-            type="checkbox"
-            checked={projectForm.work_activities.includes(activity)}
-            onChange={(e) => {
-              const currentActivities =
-                projectForm.work_activities || []
-
-              const updatedActivities = e.target.checked
-                ? [...currentActivities, activity]
-                : currentActivities.filter(
-                    (item) => item !== activity
-                  )
-
-              handleProjectField(
-                'work_activities',
-                updatedActivities
-              )
-            }}
-          />
-          {activity}
-        </label>
-      ))
-    )}
-  </div>
-)}
-
-
+                              {projectForm.work_activities.includes(activity) && (
+                                <select
+                                  value={
+                                    projectForm.work_activity_status?.[activity] ||
+                                    'Pending'
+                                  }
+                                  onChange={(e) =>
+                                    handleProjectField('work_activity_status', {
+                                      ...projectForm.work_activity_status,
+                                      [activity]: e.target.value
+                                    })
+                                  }
+                                >
+                                  <option value="Pending">Pending</option>
+                                  <option value="In Progress">In Progress</option>
+                                  <option value="Completed">Completed</option>
+                                </select>
+                              )}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
 
                     <div className="project-form-grid">
-                      <div>
-                        <label>Start date</label>
+  <div className="form-group">
+    <label htmlFor="start_date">Start Date</label>
+    <input
+      id="start_date"
+      type="date"
+      value={projectForm.start_date || ''}
+      onChange={(e) => {
+        setProjectForm((previous) => ({
+          ...previous,
+          start_date: e.target.value
+        }))
+      }}
+    />
+  </div>
 
-                        <input
-                          type="date"
-                          value={projectForm.start_date}
-                          onChange={(e) => {
-  handleProjectField('work_category', e.target.value)
-  handleProjectField('work_activities', [])
-}}
-                        />
-                      </div>
-
-                      <div>
-                        <label>Deadline</label>
-
-                        <input
-                          type="date"
-                          value={projectForm.due_date}
-                          onChange={(e) =>
-                            handleProjectField('due_date', e.target.value)
-                          }
-                        />
-                      </div>
-                    </div>
+  <div className="form-group">
+    <label htmlFor="due_date">Deadline</label>
+    <input
+      id="due_date"
+      type="date"
+      value={projectForm.due_date || ''}
+      onChange={(e) => {
+        setProjectForm((previous) => ({
+          ...previous,
+          due_date: e.target.value
+        }))
+      }}
+    />
+  </div>
+</div>
 
                     <label>Project status</label>
-
                     <select
                       value={projectForm.status}
-                      onChange={(e) =>
-                        handleProjectField('status', e.target.value)
-                      }
+                      onChange={(e) => handleProjectField('status', e.target.value)}
                     >
                       {projectStatuses.map((status) => (
                         <option key={status} value={status}>
@@ -1539,7 +1478,6 @@ function startEditingProject(project) {
                     </select>
 
                     <label>Progress (%)</label>
-
                     <input
                       type="number"
                       min="0"
@@ -1583,27 +1521,22 @@ function startEditingProject(project) {
                         <span>Total Projects</span>
                         <strong>{totalProjects}</strong>
                       </div>
-
                       <div className="overview-card">
                         <span>In Progress</span>
                         <strong>{inProgressProjects}</strong>
                       </div>
-
                       <div className="overview-card">
                         <span>Completed</span>
                         <strong>{completedProjects}</strong>
                       </div>
-
                       <div className="overview-card">
                         <span>Not Started</span>
                         <strong>{notStartedProjects}</strong>
                       </div>
-
                       <div className="overview-card">
                         <span>On Hold</span>
                         <strong>{onHoldProjects}</strong>
                       </div>
-
                       <div className="overview-card">
                         <span>Average Progress</span>
                         <strong>{averageProgress}%</strong>
@@ -1619,7 +1552,6 @@ function startEditingProject(project) {
                         <span>Overdue Projects</span>
                         <strong>{overdueProjects.length}</strong>
                       </div>
-
                       <div className="deadline-card upcoming">
                         <span>Due Within 7 Days</span>
                         <strong>{upcomingProjects.length}</strong>
@@ -1635,12 +1567,8 @@ function startEditingProject(project) {
                         const days = getDaysRemaining(project.due_date)
 
                         return (
-                          <div
-                            className="deadline-item"
-                            key={project.id}
-                          >
+                          <div className="deadline-item" key={project.id}>
                             <strong>{project.name}</strong>
-
                             <span>
                               {days < 0
                                 ? `${Math.abs(days)} days overdue`
@@ -1669,7 +1597,6 @@ function startEditingProject(project) {
                         onChange={(e) => setProjectFilter(e.target.value)}
                       >
                         <option value="All">All Statuses</option>
-
                         {projectStatuses.map((status) => (
                           <option key={status} value={status}>
                             {status}
@@ -1683,18 +1610,10 @@ function startEditingProject(project) {
                       >
                         <option value="newest">Newest First</option>
                         <option value="oldest">Oldest First</option>
-                        <option value="deadline_earliest">
-                          Earliest Deadline
-                        </option>
-                        <option value="deadline_latest">
-                          Latest Deadline
-                        </option>
-                        <option value="progress_high">
-                          Highest Progress
-                        </option>
-                        <option value="progress_low">
-                          Lowest Progress
-                        </option>
+                        <option value="deadline_earliest">Earliest Deadline</option>
+                        <option value="deadline_latest">Latest Deadline</option>
+                        <option value="progress_high">Highest Progress</option>
+                        <option value="progress_low">Lowest Progress</option>
                       </select>
                     </div>
 
@@ -1707,31 +1626,18 @@ function startEditingProject(project) {
                         <div className="project-item" key={project.id}>
                           <div className="project-item-details">
                             <strong>📁 {project.name}</strong>
-                            <p>
-  Construction Type: {project.project_type || 'Not set'}
-</p>
+                            <p>Construction Type: {project.project_type || 'Not set'}</p>
+                            <p>Work Category: {project.work_category || 'Not set'}</p>
 
-<p>
-  Work Category: {project.work_category || 'Not set'}
-</p>
+                            {project.description && <p>{project.description}</p>}
 
-                            {project.description && (
-                              <p>{project.description}</p>
-                            )}
-
-                            <p>
-                              Status: {project.status || 'Not Started'}
-                            </p>
-
+                            <p>Status: {project.status || 'Not Started'}</p>
                             <p>
                               Start: {project.start_date || 'Not set'}
                               {' · '}
                               Deadline: {project.due_date || 'Not set'}
                             </p>
-
-                            <p>
-                              Progress: {project.progress ?? 0}%
-                            </p>
+                            <p>Progress: {project.progress ?? 0}%</p>
 
                             <div className="project-progress-track">
                               <div
@@ -1739,14 +1645,25 @@ function startEditingProject(project) {
                                 style={{
                                   width: `${Math.min(
                                     100,
-                                    Math.max(
-                                      0,
-                                      Number(project.progress) || 0
-                                    )
+                                    Math.max(0, Number(project.progress) || 0)
                                   )}%`
                                 }}
                               />
                             </div>
+
+                            {project.work_activities?.length > 0 && (
+                              <div className="saved-activities">
+                                <strong>Work Activities</strong>
+                                {project.work_activities.map((activity) => (
+                                  <p key={activity}>
+                                    {activity} — {
+                                      project.work_activity_status?.[activity] ||
+                                      'Pending'
+                                    }
+                                  </p>
+                                ))}
+                              </div>
+                            )}
                           </div>
 
                           <div className="project-item-actions">
@@ -1756,7 +1673,6 @@ function startEditingProject(project) {
                             >
                               ✏️ Edit
                             </button>
-
                             <button
                               className="logout-button"
                               onClick={() => deleteProject(project.id)}
@@ -1774,7 +1690,6 @@ function startEditingProject(project) {
 
                     <form onSubmit={createTask} className="task-form">
                       <label>Select Project</label>
-
                       <select
                         value={taskForm.project_id}
                         onChange={(e) =>
@@ -1786,7 +1701,6 @@ function startEditingProject(project) {
                         required
                       >
                         <option value="">Choose a project</option>
-
                         {projects.map((project) => (
                           <option key={project.id} value={project.id}>
                             {project.name}
@@ -1795,21 +1709,16 @@ function startEditingProject(project) {
                       </select>
 
                       <label>Task Title</label>
-
                       <input
                         value={taskForm.title}
                         onChange={(e) =>
-                          setTaskForm({
-                            ...taskForm,
-                            title: e.target.value
-                          })
+                          setTaskForm({ ...taskForm, title: e.target.value })
                         }
                         placeholder="Enter task title"
                         required
                       />
 
                       <label>Description</label>
-
                       <textarea
                         value={taskForm.description}
                         onChange={(e) =>
@@ -1822,7 +1731,6 @@ function startEditingProject(project) {
                       />
 
                       <label>Priority</label>
-
                       <select
                         value={taskForm.priority}
                         onChange={(e) =>
@@ -1838,7 +1746,6 @@ function startEditingProject(project) {
                       </select>
 
                       <label>Task Deadline</label>
-
                       <input
                         type="date"
                         value={taskForm.due_date}
@@ -1870,9 +1777,7 @@ function startEditingProject(project) {
                                 textDecoration: task.is_completed
                                   ? 'line-through'
                                   : 'none',
-                                color: task.is_completed
-                                  ? '#16834a'
-                                  : 'inherit'
+                                color: task.is_completed ? '#16834a' : 'inherit'
                               }}
                             >
                               {task.is_completed ? '✅ ' : '📌 '}
@@ -1882,18 +1787,14 @@ function startEditingProject(project) {
                             <p>
                               Project:{' '}
                               {projects.find(
-                                (project) =>
-                                  project.id === task.project_id
+                                (project) => project.id === task.project_id
                               )?.name || 'Unknown'}
                             </p>
-
                             <p>Priority: {task.priority}</p>
                             <p>Deadline: {task.due_date || 'Not set'}</p>
                             <p>{task.description}</p>
                             <p>
-                              Status: {task.is_completed
-                                ? 'Completed'
-                                : 'Pending'}
+                              Status: {task.is_completed ? 'Completed' : 'Pending'}
                             </p>
                           </div>
 
@@ -1904,14 +1805,12 @@ function startEditingProject(project) {
                             >
                               {task.is_completed ? '↩ Undo' : '✓ Complete'}
                             </button>
-
                             <button
                               type="button"
                               onClick={() => editTask(task)}
                             >
                               ✏️ Edit
                             </button>
-
                             <button
                               type="button"
                               onClick={() => deleteTask(task.id)}
@@ -1929,7 +1828,6 @@ function startEditingProject(project) {
               {activeQuickAction === 'Quick Calculator' && (
                 <div>
                   <label>First number</label>
-
                   <input
                     type="number"
                     value={calcA}
@@ -1938,7 +1836,6 @@ function startEditingProject(project) {
                   />
 
                   <label>Operation</label>
-
                   <select
                     value={calcOperator}
                     onChange={(e) => setCalcOperator(e.target.value)}
@@ -1950,7 +1847,6 @@ function startEditingProject(project) {
                   </select>
 
                   <label>Second number</label>
-
                   <input
                     type="number"
                     value={calcB}
@@ -1963,9 +1859,7 @@ function startEditingProject(project) {
                   </button>
 
                   {calcResult !== null && (
-                    <p className="alert success">
-                      Result: {calcResult}
-                    </p>
+                    <p className="alert success">Result: {calcResult}</p>
                   )}
                 </div>
               )}
@@ -1973,7 +1867,6 @@ function startEditingProject(project) {
               {activeQuickAction === 'Upload Document' && (
                 <div>
                   <label>Select a document</label>
-
                   <input
                     type="file"
                     onChange={(e) =>
@@ -1981,9 +1874,7 @@ function startEditingProject(project) {
                     }
                   />
 
-                  {selectedFile && (
-                    <p>Selected: {selectedFile.name}</p>
-                  )}
+                  {selectedFile && <p>Selected: {selectedFile.name}</p>}
 
                   <p>
                     File selection is ready. Cloud upload will be connected
@@ -1995,7 +1886,6 @@ function startEditingProject(project) {
               {activeQuickAction === 'Generate Report' && (
                 <div>
                   <h3>Workspace Summary Report</h3>
-
                   <p>Workspace: {workspaceName}</p>
                   <p>Profession: {displayProfession}</p>
                   <p>Saved projects: {projects.length}</p>
@@ -2020,11 +1910,9 @@ function startEditingProject(project) {
 
                       const url = URL.createObjectURL(blob)
                       const link = document.createElement('a')
-
                       link.href = url
                       link.download = 'workspace-report.txt'
                       link.click()
-
                       URL.revokeObjectURL(url)
                     }}
                   >
@@ -2036,7 +1924,6 @@ function startEditingProject(project) {
               {activeQuickAction === 'Search Everything' && (
                 <div>
                   <label>Search your workspace</label>
-
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -2055,9 +1942,7 @@ function startEditingProject(project) {
                       }))
                     ]
                       .filter((item) =>
-                        item.name.toLowerCase().includes(
-                          searchQuery.toLowerCase()
-                        )
+                        item.name.toLowerCase().includes(searchQuery.toLowerCase())
                       )
                       .map((item, index) => (
                         <p key={`${item.type}-${index}`}>
@@ -2151,7 +2036,6 @@ function startEditingProject(project) {
             {mode === 'signup' && (
               <>
                 <label>Full name</label>
-
                 <input
                   type="text"
                   placeholder="Enter your full name"
@@ -2161,14 +2045,12 @@ function startEditingProject(project) {
                 />
 
                 <label>Profession</label>
-
                 <select
                   value={profession}
                   onChange={(e) => setProfession(e.target.value)}
                   required
                 >
                   <option value="">Select your profession</option>
-
                   {professions.map((item) => (
                     <option key={item} value={item}>
                       {item}
@@ -2179,7 +2061,6 @@ function startEditingProject(project) {
             )}
 
             <label>Email address</label>
-
             <input
               type="email"
               placeholder="Enter your email"
@@ -2189,7 +2070,6 @@ function startEditingProject(project) {
             />
 
             <label>Password</label>
-
             <input
               type="password"
               placeholder="At least 8 characters"
@@ -2202,7 +2082,6 @@ function startEditingProject(project) {
             {mode === 'signup' && (
               <>
                 <label>Confirm password</label>
-
                 <input
                   type="password"
                   placeholder="Re-enter your password"
