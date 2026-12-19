@@ -493,3 +493,176 @@ button {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* =================================
+   BUILDSPHERE FLEX - FORM DESIGN
+================================= */
+
+.dashboard-content input,
+.dashboard-content select,
+.dashboard-content textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #dce3ee;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #17233d;
+  font-size: 14px;
+  outline: none;
+}
+
+.dashboard-content input:focus,
+.dashboard-content select:focus,
+.dashboard-content textarea:focus {
+  border-color: #347bd4;
+  box-shadow: 0 0 0 3px #347bd41a;
+}
+
+.dashboard-content label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #34445e;
+}
+
+.dashboard-content form {
+  width: 100%;
+}
+
+.dashboard-content form button {
+  margin-top: 14px;
+}
+
+/* Project and task sections */
+
+.task-management,
+.project-overview,
+.deadline-tracker,
+.quick-panel {
+  width: 100%;
+  margin: 24px 0;
+}
+
+.task-management,
+.quick-panel {
+  background: white;
+  border: 1px solid #e5eaf2;
+  border-radius: 14px;
+  padding: 22px;
+}
+
+.task-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.task-form label {
+  margin: 0;
+}
+
+.task-form textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.task-form button {
+  width: 100%;
+}
+
+.task-item {
+  background: #f7f9fd;
+  border: 1px solid #e5eaf2;
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.project-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.project-item-actions button {
+  flex: 1;
+}
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+  .dashboard-content {
+    padding: 18px 14px;
+  }
+
+  .welcome-card {
+    padding: 23px 18px;
+    margin-bottom: 24px;
+  }
+
+  .module-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .module-card {
+    min-height: auto;
+    padding: 17px;
+  }
+
+  .quick-panel,
+  .task-management {
+    padding: 16px;
+  }
+
+  .quick-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .quick-buttons button {
+    width: 100%;
+    text-align: left;
+    padding: 14px;
+  }
+
+  .task-form {
+    grid-template-columns: 1fr;
+  }
+
+  .task-form button {
+    width: 100%;
+  }
+
+  .project-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .overview-card {
+    padding: 13px;
+  }
+
+  .overview-card strong {
+    font-size: 23px;
+  }
+
+  .deadline-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .deadline-card {
+    padding: 13px;
+  }
+
+  .project-item-actions button {
+    min-width: 0;
+  }
+}
