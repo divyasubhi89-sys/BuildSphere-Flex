@@ -16,6 +16,58 @@ const professions = [
   'Other'
 ]
 
+const constructionTypes = [
+  {
+    name: 'New House Construction',
+    categories: [
+      'Foundation',
+      'Structural Work',
+      'Brickwork',
+      'Plastering',
+      'Roofing',
+      'Flooring',
+      'Painting'
+    ]
+  },
+  {
+    name: 'House Renovation',
+    categories: [
+      'Demolition',
+      'Wall Repair',
+      'Flooring',
+      'Painting',
+      'Electrical Repair',
+      'Plumbing Repair'
+    ]
+  },
+  {
+    name: 'Building Restoration',
+    categories: [
+      'Structural Repair',
+      'Crack Repair',
+      'Masonry Restoration',
+      'Waterproofing',
+      'Roof Restoration'
+    ]
+  },
+  {
+    name: 'Commercial Construction',
+    categories: [
+      'Foundation',
+      'Structural Work',
+      'Brickwork',
+      'Electrical Work',
+      'Plumbing',
+      'Finishing'
+    ]
+  },
+  {
+    name: 'Other',
+    categories: ['Custom Work']
+  }
+]
+
+
 const defaultWidgets = [
   'projects',
   'engineering_tools',
@@ -76,14 +128,19 @@ const modules = [
   }
 ]
 
+
 const emptyProjectForm = {
   name: '',
   description: '',
   start_date: '',
   due_date: '',
   status: 'Not Started',
-  progress: 0
+  progress: 0,
+  project_type: '',
+  work_category: '',
+  work_activities: []
 }
+
 
 const emptyTaskForm = {
   project_id: '',
@@ -128,6 +185,14 @@ export default function App() {
   const [savingTask, setSavingTask] = useState(false)
 
   const [projectForm, setProjectForm] = useState(emptyProjectForm)
+
+const selectedConstruction = constructionTypes.find(
+  (item) => item.name === projectForm.project_type
+)
+
+const availableCategories = selectedConstruction
+  ? selectedConstruction.categories
+  : []
   const [editingProject, setEditingProject] = useState(null)
   const [projectSearch, setProjectSearch] = useState('')
   const [projectFilter, setProjectFilter] = useState('All')
@@ -540,6 +605,102 @@ export default function App() {
     }
 
     setSavingTask(false)
+  }
+
+  async function toggleTaskCompletion(task) {
+    clearMessages()
+
+    const { data, error } = await supabase
+      .from('project_tasks')
+      .update({
+        is_completed: !task.is_completed,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', task.id)
+      .eq('user_id', session.user.id)
+      .select('*')
+      .single()
+
+    if (error) {
+      setError('Could not update task: ' + error.message)
+    } else {
+      setTasks((previous) =>
+        previous.map((item) =>
+          item.id === data.id ? data : item
+        )
+      )
+
+      setMessage(
+        data.is_completed
+          ? 'Task marked as completed!'
+          : 'Task marked as pending.'
+      )
+    }
+  }
+
+  async function editTask(task) {
+    const newTitle = window.prompt(
+      'Enter updated task title:',
+      task.title
+    )
+
+    if (newTitle === null) return
+
+    if (!newTitle.trim()) {
+      setError('Task title cannot be empty.')
+      return
+    }
+
+    clearMessages()
+
+    const { data, error } = await supabase
+      .from('project_tasks')
+      .update({
+        title: newTitle.trim(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', task.id)
+      .eq('user_id', session.user.id)
+      .select('*')
+      .single()
+
+    if (error) {
+      setError('Could not edit task: ' + error.message)
+    } else {
+      setTasks((previous) =>
+        previous.map((item) =>
+          item.id === data.id ? data : item
+        )
+      )
+
+      setMessage('Task updated successfully!')
+    }
+  }
+
+  async function deleteTask(taskId) {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this task?'
+    )
+
+    if (!confirmed) return
+
+    clearMessages()
+
+    const { error } = await supabase
+      .from('project_tasks')
+      .delete()
+      .eq('id', taskId)
+      .eq('user_id', session.user.id)
+
+    if (error) {
+      setError('Could not delete task: ' + error.message)
+    } else {
+      setTasks((previous) =>
+        previous.filter((task) => task.id !== taskId)
+      )
+
+      setMessage('Task deleted successfully!')
+    }
   }
 
   async function updateProject(event) {
@@ -1027,6 +1188,48 @@ export default function App() {
                       rows={3}
                     />
 
+<label>Construction Type</label>
+
+<select
+  value={projectForm.project_type}
+  onChange={(e) => {
+    handleProjectField('project_type', e.target.value)
+    handleProjectField('work_category', '')
+    handleProjectField('work_activities', [])
+  }}
+  required
+>
+  <option value="">Select construction type</option>
+
+  {constructionTypes.map((item) => (
+    <option key={item.name} value={item.name}>
+      {item.name}
+    </option>
+  ))}
+</select>
+
+{projectForm.project_type && (
+  <>
+    <label>Work Category</label>
+
+    <select
+      value={projectForm.work_category}
+      onChange={(e) =>
+        handleProjectField('work_category', e.target.value)
+      }
+    >
+      <option value="">Select work category</option>
+
+      {availableCategories.map((category) => (
+        <option key={category} value={category}>
+          {category}
+        </option>
+      ))}
+    </select>
+  </>
+)}
+
+
                     <div className="project-form-grid">
                       <div>
                         <label>Start date</label>
@@ -1387,18 +1590,61 @@ export default function App() {
                     ) : (
                       tasks.map((task) => (
                         <div className="task-item" key={task.id}>
-                          <strong>{task.title}</strong>
+                          <div className="task-item-details">
+                            <strong
+                              style={{
+                                textDecoration: task.is_completed
+                                  ? 'line-through'
+                                  : 'none',
+                                color: task.is_completed
+                                  ? '#16834a'
+                                  : 'inherit'
+                              }}
+                            >
+                              {task.is_completed ? '✅ ' : '📌 '}
+                              {task.title}
+                            </strong>
 
-                          <p>
-                            Project:{' '}
-                            {projects.find(
-                              (project) => project.id === task.project_id
-                            )?.name || 'Unknown'}
-                          </p>
+                            <p>
+                              Project:{' '}
+                              {projects.find(
+                                (project) =>
+                                  project.id === task.project_id
+                              )?.name || 'Unknown'}
+                            </p>
 
-                          <p>Priority: {task.priority}</p>
-                          <p>Deadline: {task.due_date || 'Not set'}</p>
-                          <p>{task.description}</p>
+                            <p>Priority: {task.priority}</p>
+                            <p>Deadline: {task.due_date || 'Not set'}</p>
+                            <p>{task.description}</p>
+                            <p>
+                              Status: {task.is_completed
+                                ? 'Completed'
+                                : 'Pending'}
+                            </p>
+                          </div>
+
+                          <div className="task-item-actions">
+                            <button
+                              type="button"
+                              onClick={() => toggleTaskCompletion(task)}
+                            >
+                              {task.is_completed ? '↩ Undo' : '✓ Complete'}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => editTask(task)}
+                            >
+                              ✏️ Edit
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => deleteTask(task.id)}
+                            >
+                              🗑 Delete
+                            </button>
+                          </div>
                         </div>
                       ))
                     )}
