@@ -1,0 +1,1740 @@
+
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import './App.css'
+
+const professions = [
+  'Civil Engineer',
+  'Structural Engineer',
+  'Electrical Engineer',
+  'Mechanical Engineer',
+  'Architect',
+  'Contractor',
+  'Site Supervisor',
+  'Project Manager',
+  'Engineering Student',
+  'Other'
+]
+
+const defaultWidgets = [
+  'projects',
+  'engineering_tools',
+  'documents',
+  'ai_assistant',
+  'reports',
+  'quick_actions'
+]
+
+const modules = [
+  {
+    id: 'projects',
+    icon: '📁',
+    title: 'My Projects',
+    description: 'Manage your engineering projects.'
+  },
+  {
+    id: 'engineering_tools',
+    icon: '🧮',
+    title: 'Engineering Tools',
+    description: 'Explore engineering calculators.'
+  },
+  {
+    id: 'documents',
+    icon: '📄',
+    title: 'Documents',
+    description: 'Organize your project files.'
+  },
+  {
+    id: 'ai_assistant',
+    icon: '🤖',
+    title: 'AI Assistant',
+    description: 'Get engineering assistance.'
+  },
+  {
+    id: 'reports',
+    icon: '📊',
+    title: 'Reports',
+    description: 'Create project reports.'
+  },
+  {
+    id: 'collaboration',
+    icon: '👥',
+    title: 'Collaboration',
+    description: 'Work with your team.'
+  },
+  {
+    id: 'tool_builder',
+    icon: '🛠️',
+    title: 'Build Your Own Tool',
+    description: 'Create custom calculators.'
+  },
+  {
+    id: 'quick_actions',
+    icon: '⚡',
+    title: 'Quick Actions',
+    description: 'Access common actions quickly.'
+  }
+]
+
+const emptyProjectForm = {
+  name: '',
+  description: '',
+  start_date: '',
+  due_date: '',
+  status: 'Not Started',
+  progress: 0
+}
+
+const emptyTaskForm = {
+  project_id: '',
+  title: '',
+  description: '',
+  priority: 'Medium',
+  due_date: ''
+}
+
+const projectStatuses = [
+  'Not Started',
+  'In Progress',
+  'Completed',
+  'On Hold'
+]
+
+export default function App() {
+  const [mode, setMode] = useState('login')
+  const [session, setSession] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [workspace, setWorkspace] = useState(null)
+
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [profession, setProfession] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+
+  const [workspaceName, setWorkspaceName] = useState('My Workspace')
+  const [widgets, setWidgets] = useState(defaultWidgets)
+  const [theme, setTheme] = useState('light')
+  const [editMode, setEditMode] = useState(false)
+
+  const [recentItems, setRecentItems] = useState([])
+  const [activeQuickAction, setActiveQuickAction] = useState('')
+
+  const [projects, setProjects] = useState([])
+  const [tasks, setTasks] = useState([])
+
+  const [taskForm, setTaskForm] = useState(emptyTaskForm)
+  const [loadingTasks, setLoadingTasks] = useState(false)
+  const [savingTask, setSavingTask] = useState(false)
+
+  const [projectForm, setProjectForm] = useState(emptyProjectForm)
+  const [editingProject, setEditingProject] = useState(null)
+  const [projectSearch, setProjectSearch] = useState('')
+  const [projectFilter, setProjectFilter] = useState('All')
+  const [projectSort, setProjectSort] = useState('newest')
+  const [loadingProjects, setLoadingProjects] = useState(false)
+  const [savingProject, setSavingProject] = useState(false)
+
+  const [selectedFile, setSelectedFile] = useState(null)
+
+  const [calcA, setCalcA] = useState('')
+  const [calcB, setCalcB] = useState('')
+  const [calcOperator, setCalcOperator] = useState('+')
+  const [calcResult, setCalcResult] = useState(null)
+
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+
+    async function initialize() {
+      const { data, error } = await supabase.auth.getSession()
+
+      if (!mounted) return
+
+      if (error) setError(error.message)
+
+      setSession(data?.session ?? null)
+      setLoading(false)
+    }
+
+    initialize()
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (mounted) setSession(newSession)
+    })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!session?.user) {
+      setProfile(null)
+      setWorkspace(null)
+      setProjects([])
+      setTasks([])
+      setLoadingProjects(false)
+      setLoadingTasks(false)
+      return
+    }
+
+    let active = true
+
+    async function loadUserData() {
+      setLoading(true)
+      setLoadingProjects(true)
+      setLoadingTasks(true)
+      setError('')
+
+      const [
+        profileResult,
+        workspaceResult,
+        projectsResult,
+        tasksResult
+      ] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('full_name, profession')
+          .eq('id', session.user.id)
+          .maybeSingle(),
+
+        supabase
+          .from('workspace_settings')
+          .select('workspace_name, theme, widgets')
+          .eq('user_id', session.user.id)
+          .maybeSingle(),
+
+        supabase
+          .from('projects')
+          .select('*')
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false }),
+
+        supabase
+          .from('project_tasks')
+          .select('*')
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false })
+      ])
+
+      if (!active) return
+
+      if (profileResult.error) {
+        setError(
+          'Profile loading error: ' + profileResult.error.message
+        )
+      } else {
+        setProfile(profileResult.data)
+      }
+
+      if (workspaceResult.error) {
+        setError(
+          'Workspace loading error: ' + workspaceResult.error.message
+        )
+      } else if (workspaceResult.data) {
+        const data = workspaceResult.data
+
+        setWorkspace(data)
+        setWorkspaceName(data.workspace_name || 'My Workspace')
+        setTheme(data.theme || 'light')
+        setWidgets(
+          Array.isArray(data.widgets) ? data.widgets : defaultWidgets
+        )
+      } else {
+        const initialSettings = {
+          user_id: session.user.id,
+          workspace_name: 'My Workspace',
+          theme: 'light',
+          widgets: defaultWidgets
+        }
+
+        const { data, error } = await supabase
+          .from('workspace_settings')
+          .upsert(initialSettings, { onConflict: 'user_id' })
+          .select('workspace_name, theme, widgets')
+          .single()
+
+        if (!active) return
+
+        if (error) {
+          setError('Could not create workspace: ' + error.message)
+        } else {
+          setWorkspace(data)
+          setWorkspaceName(data.workspace_name)
+          setTheme(data.theme)
+          setWidgets(data.widgets)
+        }
+      }
+
+      if (projectsResult.error) {
+        setError(
+          'Projects loading error: ' + projectsResult.error.message
+        )
+      } else {
+        setProjects(projectsResult.data || [])
+      }
+
+      if (tasksResult.error) {
+        setError(
+          'Tasks loading error: ' + tasksResult.error.message
+        )
+      } else {
+        setTasks(tasksResult.data || [])
+      }
+
+      if (active) {
+        setLoadingProjects(false)
+        setLoadingTasks(false)
+        setLoading(false)
+      }
+    }
+
+    loadUserData()
+
+    return () => {
+      active = false
+    }
+  }, [session])
+
+  function clearMessages() {
+    setMessage('')
+    setError('')
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    clearMessages()
+
+    if (mode === 'signup' && password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+
+    if (mode === 'signup' && !profession) {
+      setError('Please select your profession.')
+      return
+    }
+
+    if (password.length < 8) {
+      setError('Password must contain at least 8 characters.')
+      return
+    }
+
+    setSubmitting(true)
+
+    try {
+      if (mode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              full_name: fullName.trim(),
+              profession
+            },
+            emailRedirectTo: window.location.origin
+          }
+        })
+
+        if (error) throw error
+
+        if (data.session) {
+          setMessage('Account created successfully!')
+        } else {
+          setMessage(
+            'Account created! Check your email and verify your address before logging in.'
+          )
+
+          setMode('login')
+          setPassword('')
+          setConfirmPassword('')
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password
+        })
+
+        if (error) throw error
+
+        setMessage('Login successful!')
+      }
+    } catch (err) {
+      setError(err.message || 'Something went wrong.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function saveWorkspace(changes = {}) {
+    if (!session?.user) return
+
+    setSaving(true)
+    clearMessages()
+
+    const updated = {
+      user_id: session.user.id,
+      workspace_name: changes.workspace_name ?? workspaceName,
+      theme: changes.theme ?? theme,
+      widgets: changes.widgets ?? widgets,
+      updated_at: new Date().toISOString()
+    }
+
+    const { data, error } = await supabase
+      .from('workspace_settings')
+      .upsert(updated, { onConflict: 'user_id' })
+      .select('workspace_name, theme, widgets')
+      .single()
+
+    if (error) {
+      setError('Could not save workspace: ' + error.message)
+    } else {
+      setWorkspace(data)
+      setWorkspaceName(data.workspace_name)
+      setTheme(data.theme)
+      setWidgets(data.widgets)
+      setMessage('Your workspace settings have been saved.')
+    }
+
+    setSaving(false)
+  }
+
+  function toggleWidget(id) {
+    const updatedWidgets = widgets.includes(id)
+      ? widgets.filter((item) => item !== id)
+      : [...widgets, id]
+
+    setWidgets(updatedWidgets)
+  }
+
+  function openModule(title) {
+    setRecentItems((previous) => [
+      title,
+      ...previous.filter((item) => item !== title)
+    ].slice(0, 5))
+
+    if (title === 'My Projects') {
+      openQuickAction('New Project')
+      return
+    }
+
+    setMessage(`${title} will be developed in the next module stage.`)
+  }
+
+  function openQuickAction(action) {
+    setActiveQuickAction(action)
+    setCalcResult(null)
+    setSelectedFile(null)
+    clearMessages()
+
+    if (action === 'New Project') {
+      setEditingProject(null)
+      setProjectForm(emptyProjectForm)
+    }
+
+    setRecentItems((previous) => [
+      action,
+      ...previous.filter((item) => item !== action)
+    ].slice(0, 5))
+  }
+
+  function handleProjectField(field, value) {
+    setProjectForm((previous) => ({
+      ...previous,
+      [field]: value
+    }))
+  }
+
+  async function createProject(event) {
+    event.preventDefault()
+    clearMessages()
+
+    if (!session?.user || !projectForm.name.trim()) {
+      setError('Please enter a project name.')
+      return
+    }
+
+    const progress = Number(projectForm.progress)
+
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+      setError('Progress must be between 0 and 100.')
+      return
+    }
+
+    setSavingProject(true)
+
+    const projectData = {
+      name: projectForm.name.trim(),
+      description: projectForm.description.trim(),
+      start_date: projectForm.start_date || null,
+      due_date: projectForm.due_date || null,
+      status: projectForm.status,
+      progress
+    }
+
+    const { data, error } = await supabase
+      .from('projects')
+      .insert({
+        ...projectData,
+        user_id: session.user.id
+      })
+      .select('*')
+      .single()
+
+    if (error) {
+      setError('Could not create project: ' + error.message)
+    } else {
+      setProjects((previous) => [data, ...previous])
+      setProjectForm(emptyProjectForm)
+      setMessage('Project created successfully!')
+    }
+
+    setSavingProject(false)
+  }
+
+  async function createTask(event) {
+    event.preventDefault()
+    clearMessages()
+
+    if (!session?.user) return
+
+    if (!taskForm.project_id || !taskForm.title.trim()) {
+      setError('Please select a project and enter a task title.')
+      return
+    }
+
+    setSavingTask(true)
+
+    const taskData = {
+      user_id: session.user.id,
+      project_id: taskForm.project_id,
+      title: taskForm.title.trim(),
+      description: taskForm.description.trim(),
+      priority: taskForm.priority,
+      due_date: taskForm.due_date || null
+    }
+
+    const { data, error } = await supabase
+      .from('project_tasks')
+      .insert(taskData)
+      .select('*')
+      .single()
+
+    if (error) {
+      setError('Could not create task: ' + error.message)
+    } else {
+      setTasks((previous) => [data, ...previous])
+      setTaskForm(emptyTaskForm)
+      setMessage('Task created successfully!')
+    }
+
+    setSavingTask(false)
+  }
+
+  async function updateProject(event) {
+    event.preventDefault()
+    clearMessages()
+
+    if (!editingProject || !session?.user) return
+
+    if (!projectForm.name.trim()) {
+      setError('Please enter a project name.')
+      return
+    }
+
+    const progress = Number(projectForm.progress)
+
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+      setError('Progress must be between 0 and 100.')
+      return
+    }
+
+    setSavingProject(true)
+
+    const { data, error } = await supabase
+      .from('projects')
+      .update({
+        name: projectForm.name.trim(),
+        description: projectForm.description.trim(),
+        start_date: projectForm.start_date || null,
+        due_date: projectForm.due_date || null,
+        status: projectForm.status,
+        progress,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', editingProject.id)
+      .eq('user_id', session.user.id)
+      .select('*')
+      .single()
+
+    if (error) {
+      setError('Could not update project: ' + error.message)
+    } else {
+      setProjects((previous) =>
+        previous.map((project) =>
+          project.id === data.id ? data : project
+        )
+      )
+
+      setEditingProject(null)
+      setProjectForm(emptyProjectForm)
+      setMessage('Project updated successfully!')
+    }
+
+    setSavingProject(false)
+  }
+
+  function startEditingProject(project) {
+    clearMessages()
+    setEditingProject(project)
+
+    setProjectForm({
+      name: project.name || '',
+      description: project.description || '',
+      start_date: project.start_date || '',
+      due_date: project.due_date || '',
+      status: project.status || 'Not Started',
+      progress: project.progress ?? 0
+    })
+
+    setActiveQuickAction('New Project')
+  }
+
+  function cancelProjectEdit() {
+    setEditingProject(null)
+    setProjectForm(emptyProjectForm)
+    clearMessages()
+  }
+
+  async function deleteProject(projectId) {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this project?'
+    )
+
+    if (!confirmed) return
+
+    clearMessages()
+
+    const { error } = await supabase
+      .from('projects')
+      .delete()
+      .eq('id', projectId)
+      .eq('user_id', session.user.id)
+
+    if (error) {
+      setError('Could not delete project: ' + error.message)
+    } else {
+      setProjects((previous) =>
+        previous.filter((project) => project.id !== projectId)
+      )
+
+      setTasks((previous) =>
+        previous.filter((task) => task.project_id !== projectId)
+      )
+
+      if (editingProject?.id === projectId) {
+        cancelProjectEdit()
+      }
+
+      setMessage('Project deleted successfully.')
+    }
+  }
+
+  function calculate() {
+    const a = Number(calcA)
+    const b = Number(calcB)
+
+    if (calcA.trim() === '' || calcB.trim() === '') {
+      setCalcResult('Enter both numbers.')
+      return
+    }
+
+    if (!Number.isFinite(a) || !Number.isFinite(b)) {
+      setCalcResult('Please enter valid numbers.')
+      return
+    }
+
+    if (calcOperator === '/' && b === 0) {
+      setCalcResult('Cannot divide by zero.')
+      return
+    }
+
+    let result
+
+    switch (calcOperator) {
+      case '+':
+        result = a + b
+        break
+      case '-':
+        result = a - b
+        break
+      case '*':
+        result = a * b
+        break
+      case '/':
+        result = a / b
+        break
+      default:
+        result = 0
+    }
+
+    setCalcResult(String(result))
+  }
+
+  async function handleLogout() {
+    clearMessages()
+
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      setError(error.message)
+    } else {
+      setSession(null)
+      setProfile(null)
+      setWorkspace(null)
+      setProjects([])
+      setTasks([])
+      setPassword('')
+      setMode('login')
+      setMessage('You have logged out successfully.')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="loading-screen">
+        Loading BuildSphere Flex...
+      </div>
+    )
+  }
+
+  if (session) {
+    const displayName =
+      profile?.full_name ||
+      session.user.user_metadata?.full_name ||
+      'Engineer'
+
+    const displayProfession =
+      profile?.profession ||
+      session.user.user_metadata?.profession ||
+      'Not selected'
+
+    const filteredProjects = projects
+      .filter((project) => {
+        const matchesSearch =
+          (project.name || '')
+            .toLowerCase()
+            .includes(projectSearch.toLowerCase()) ||
+          (project.description || '')
+            .toLowerCase()
+            .includes(projectSearch.toLowerCase())
+
+        const matchesFilter =
+          projectFilter === 'All' || project.status === projectFilter
+
+        return matchesSearch && matchesFilter
+      })
+      .sort((a, b) => {
+        switch (projectSort) {
+          case 'oldest':
+            return new Date(a.created_at) - new Date(b.created_at)
+
+          case 'deadline_earliest':
+            return (a.due_date || '9999-12-31').localeCompare(
+              b.due_date || '9999-12-31'
+            )
+
+          case 'deadline_latest':
+            return (b.due_date || '').localeCompare(a.due_date || '')
+
+          case 'progress_high':
+            return Number(b.progress || 0) - Number(a.progress || 0)
+
+          case 'progress_low':
+            return Number(a.progress || 0) - Number(b.progress || 0)
+
+          default:
+            return new Date(b.created_at) - new Date(a.created_at)
+        }
+      })
+
+    const totalProjects = projects.length
+
+    const completedProjects = projects.filter(
+      (project) => project.status === 'Completed'
+    ).length
+
+    const inProgressProjects = projects.filter(
+      (project) => project.status === 'In Progress'
+    ).length
+
+    const notStartedProjects = projects.filter(
+      (project) => project.status === 'Not Started'
+    ).length
+
+    const onHoldProjects = projects.filter(
+      (project) => project.status === 'On Hold'
+    ).length
+
+    const averageProgress = totalProjects
+      ? Math.round(
+          projects.reduce(
+            (total, project) => total + Number(project.progress || 0),
+            0
+          ) / totalProjects
+        )
+      : 0
+
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    const deadlineProjects = projects.filter(
+      (project) =>
+        project.due_date &&
+        project.status !== 'Completed'
+    )
+
+    const overdueProjects = deadlineProjects.filter((project) => {
+      const deadline = new Date(`${project.due_date}T00:00:00`)
+      return deadline < today
+    })
+
+    const upcomingProjects = deadlineProjects.filter((project) => {
+      const deadline = new Date(`${project.due_date}T00:00:00`)
+
+      const daysLeft = Math.ceil(
+        (deadline - today) / (1000 * 60 * 60 * 24)
+      )
+
+      return daysLeft >= 0 && daysLeft <= 7
+    })
+
+    const getDaysRemaining = (dueDate) => {
+      const deadline = new Date(`${dueDate}T00:00:00`)
+
+      return Math.ceil(
+        (deadline - today) / (1000 * 60 * 60 * 24)
+      )
+    }
+
+    return (
+      <div className={`dashboard-page ${theme === 'dark' ? 'dark-theme' : ''}`}>
+        <header className="dashboard-header">
+          <div className="brand">
+            <span className="brand-icon">B</span>
+            <span>BuildSphere <strong>Flex</strong></span>
+          </div>
+
+          <div className="header-actions">
+            <button
+              className="logout-button"
+              onClick={() =>
+                saveWorkspace({
+                  theme: theme === 'light' ? 'dark' : 'light'
+                })
+              }
+            >
+              {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
+            </button>
+
+            <button className="logout-button" onClick={handleLogout}>
+              Log out
+            </button>
+          </div>
+        </header>
+
+        <main className="dashboard-content">
+          <section className="welcome-card">
+            <p className="eyebrow">YOUR ENGINEERING WORKSPACE</p>
+            <h1>Welcome, {displayName}! 👋</h1>
+            <p>Your workspace. Your tools. Your way.</p>
+            <span className="profession-tag">{displayProfession}</span>
+          </section>
+
+          {error && <div className="alert error">{error}</div>}
+          {message && <div className="alert success">{message}</div>}
+
+          <section className="workspace-toolbar">
+            <div>
+              <p className="eyebrow">PERSONAL WORKSPACE</p>
+              <h2>{workspaceName}</h2>
+              <p>Arrange your workspace to match the way you work.</p>
+            </div>
+
+            <button
+              className="primary-button workspace-edit-button"
+              onClick={() => setEditMode(!editMode)}
+            >
+              {editMode ? '✓ Done editing' : '⚙ Customize'}
+            </button>
+          </section>
+
+          {editMode && (
+            <section className="workspace-settings">
+              <h3>Customize your workspace</h3>
+
+              <label>Workspace name</label>
+
+              <input
+                value={workspaceName}
+                onChange={(e) => setWorkspaceName(e.target.value)}
+                placeholder="Enter workspace name"
+                maxLength={60}
+              />
+
+              <h3>Choose dashboard widgets</h3>
+
+              <div className="widget-options">
+                {modules.map((item) => (
+                  <label key={item.id} className="widget-option">
+                    <input
+                      type="checkbox"
+                      checked={widgets.includes(item.id)}
+                      onChange={() => toggleWidget(item.id)}
+                    />
+
+                    <span>{item.icon} {item.title}</span>
+                  </label>
+                ))}
+              </div>
+
+              <button
+                className="primary-button"
+                onClick={() => saveWorkspace()}
+                disabled={saving || !workspaceName.trim()}
+              >
+                {saving ? 'Saving...' : 'Save workspace'}
+              </button>
+            </section>
+          )}
+
+          <section className="section-heading">
+            <div>
+              <h2>Your Workspace</h2>
+              <p>Your selected tools and modules.</p>
+            </div>
+          </section>
+
+          <section className="module-grid">
+            {modules
+              .filter((item) => widgets.includes(item.id))
+              .map((item) => (
+                <article className="module-card" key={item.id}>
+                  <span className="module-icon">{item.icon}</span>
+
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+
+                  {item.id === 'projects' && (
+                    <p>
+                      <strong>{projects.length}</strong> saved projects
+                    </p>
+                  )}
+
+                  <button
+                    className="module-open-button"
+                    onClick={() => openModule(item.title)}
+                  >
+                    Open →
+                  </button>
+                </article>
+              ))}
+          </section>
+
+          {widgets.includes('quick_actions') && (
+            <section className="quick-panel">
+              <h2>⚡ Quick Actions</h2>
+              <p>Complete common tasks with fewer clicks.</p>
+
+              <div className="quick-buttons">
+                <button onClick={() => openQuickAction('New Project')}>
+                  📁 New Project
+                </button>
+
+                <button onClick={() => openQuickAction('Quick Calculator')}>
+                  🧮 Quick Calculator
+                </button>
+
+                <button onClick={() => openQuickAction('Upload Document')}>
+                  📤 Upload Document
+                </button>
+
+                <button onClick={() => openQuickAction('Generate Report')}>
+                  📊 Generate Report
+                </button>
+
+                <button onClick={() => openQuickAction('Search Everything')}>
+                  🔍 Search Everything
+                </button>
+              </div>
+            </section>
+          )}
+
+          {activeQuickAction && (
+            <section className="workspace-settings quick-action-window">
+              <div className="quick-action-heading">
+                <h2>{activeQuickAction}</h2>
+
+                <button
+                  className="logout-button"
+                  onClick={() => {
+                    setActiveQuickAction('')
+                    cancelProjectEdit()
+                  }}
+                >
+                  ✕ Close
+                </button>
+              </div>
+
+              {activeQuickAction === 'New Project' && (
+                <div>
+                  <form
+                    onSubmit={
+                      editingProject ? updateProject : createProject
+                    }
+                  >
+                    <label>Project name</label>
+
+                    <input
+                      value={projectForm.name}
+                      onChange={(e) =>
+                        handleProjectField('name', e.target.value)
+                      }
+                      placeholder="Enter project name"
+                      required
+                      maxLength={150}
+                    />
+
+                    <label>Project description</label>
+
+                    <textarea
+                      value={projectForm.description}
+                      onChange={(e) =>
+                        handleProjectField('description', e.target.value)
+                      }
+                      placeholder="Describe your project"
+                      rows={3}
+                    />
+
+                    <div className="project-form-grid">
+                      <div>
+                        <label>Start date</label>
+
+                        <input
+                          type="date"
+                          value={projectForm.start_date}
+                          onChange={(e) =>
+                            handleProjectField('start_date', e.target.value)
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <label>Deadline</label>
+
+                        <input
+                          type="date"
+                          value={projectForm.due_date}
+                          onChange={(e) =>
+                            handleProjectField('due_date', e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <label>Project status</label>
+
+                    <select
+                      value={projectForm.status}
+                      onChange={(e) =>
+                        handleProjectField('status', e.target.value)
+                      }
+                    >
+                      {projectStatuses.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+
+                    <label>Progress (%)</label>
+
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={projectForm.progress}
+                      onChange={(e) =>
+                        handleProjectField('progress', e.target.value)
+                      }
+                    />
+
+                    <div className="project-form-buttons">
+                      <button
+                        className="primary-button"
+                        type="submit"
+                        disabled={savingProject}
+                      >
+                        {savingProject
+                          ? 'Saving...'
+                          : editingProject
+                            ? 'Update Project'
+                            : 'Create Project'}
+                      </button>
+
+                      {editingProject && (
+                        <button
+                          type="button"
+                          className="logout-button"
+                          onClick={cancelProjectEdit}
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div className="project-overview">
+                    <h3>📊 Project Overview</h3>
+
+                    <div className="project-overview-grid">
+                      <div className="overview-card">
+                        <span>Total Projects</span>
+                        <strong>{totalProjects}</strong>
+                      </div>
+
+                      <div className="overview-card">
+                        <span>In Progress</span>
+                        <strong>{inProgressProjects}</strong>
+                      </div>
+
+                      <div className="overview-card">
+                        <span>Completed</span>
+                        <strong>{completedProjects}</strong>
+                      </div>
+
+                      <div className="overview-card">
+                        <span>Not Started</span>
+                        <strong>{notStartedProjects}</strong>
+                      </div>
+
+                      <div className="overview-card">
+                        <span>On Hold</span>
+                        <strong>{onHoldProjects}</strong>
+                      </div>
+
+                      <div className="overview-card">
+                        <span>Average Progress</span>
+                        <strong>{averageProgress}%</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="deadline-tracker">
+                    <h3>📅 Project Deadline Tracker</h3>
+
+                    <div className="deadline-grid">
+                      <div className="deadline-card overdue">
+                        <span>Overdue Projects</span>
+                        <strong>{overdueProjects.length}</strong>
+                      </div>
+
+                      <div className="deadline-card upcoming">
+                        <span>Due Within 7 Days</span>
+                        <strong>{upcomingProjects.length}</strong>
+                      </div>
+                    </div>
+
+                    <h4>Upcoming &amp; Overdue Projects</h4>
+
+                    {deadlineProjects.length === 0 ? (
+                      <p>No pending project deadlines.</p>
+                    ) : (
+                      deadlineProjects.map((project) => {
+                        const days = getDaysRemaining(project.due_date)
+
+                        return (
+                          <div
+                            className="deadline-item"
+                            key={project.id}
+                          >
+                            <strong>{project.name}</strong>
+
+                            <span>
+                              {days < 0
+                                ? `${Math.abs(days)} days overdue`
+                                : days === 0
+                                  ? 'Due today'
+                                  : `${days} days remaining`}
+                            </span>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+
+                  <div className="saved-projects">
+                    <h3>My Projects ({projects.length})</h3>
+
+                    <div className="project-search-filters">
+                      <input
+                        value={projectSearch}
+                        onChange={(e) => setProjectSearch(e.target.value)}
+                        placeholder="Search projects..."
+                      />
+
+                      <select
+                        value={projectFilter}
+                        onChange={(e) => setProjectFilter(e.target.value)}
+                      >
+                        <option value="All">All Statuses</option>
+
+                        {projectStatuses.map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={projectSort}
+                        onChange={(e) => setProjectSort(e.target.value)}
+                      >
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="deadline_earliest">
+                          Earliest Deadline
+                        </option>
+                        <option value="deadline_latest">
+                          Latest Deadline
+                        </option>
+                        <option value="progress_high">
+                          Highest Progress
+                        </option>
+                        <option value="progress_low">
+                          Lowest Progress
+                        </option>
+                      </select>
+                    </div>
+
+                    {loadingProjects ? (
+                      <p>Loading projects...</p>
+                    ) : filteredProjects.length === 0 ? (
+                      <p>No matching projects found.</p>
+                    ) : (
+                      filteredProjects.map((project) => (
+                        <div className="project-item" key={project.id}>
+                          <div className="project-item-details">
+                            <strong>📁 {project.name}</strong>
+
+                            {project.description && (
+                              <p>{project.description}</p>
+                            )}
+
+                            <p>
+                              Status: {project.status || 'Not Started'}
+                            </p>
+
+                            <p>
+                              Start: {project.start_date || 'Not set'}
+                              {' · '}
+                              Deadline: {project.due_date || 'Not set'}
+                            </p>
+
+                            <p>
+                              Progress: {project.progress ?? 0}%
+                            </p>
+
+                            <div className="project-progress-track">
+                              <div
+                                className="project-progress-fill"
+                                style={{
+                                  width: `${Math.min(
+                                    100,
+                                    Math.max(
+                                      0,
+                                      Number(project.progress) || 0
+                                    )
+                                  )}%`
+                                }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="project-item-actions">
+                            <button
+                              className="logout-button"
+                              onClick={() => startEditingProject(project)}
+                            >
+                              ✏️ Edit
+                            </button>
+
+                            <button
+                              className="logout-button"
+                              onClick={() => deleteProject(project.id)}
+                            >
+                              🗑 Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="task-management">
+                    <h3>✅ Project Task Management</h3>
+
+                    <form onSubmit={createTask} className="task-form">
+                      <label>Select Project</label>
+
+                      <select
+                        value={taskForm.project_id}
+                        onChange={(e) =>
+                          setTaskForm({
+                            ...taskForm,
+                            project_id: e.target.value
+                          })
+                        }
+                        required
+                      >
+                        <option value="">Choose a project</option>
+
+                        {projects.map((project) => (
+                          <option key={project.id} value={project.id}>
+                            {project.name}
+                          </option>
+                        ))}
+                      </select>
+
+                      <label>Task Title</label>
+
+                      <input
+                        value={taskForm.title}
+                        onChange={(e) =>
+                          setTaskForm({
+                            ...taskForm,
+                            title: e.target.value
+                          })
+                        }
+                        placeholder="Enter task title"
+                        required
+                      />
+
+                      <label>Description</label>
+
+                      <textarea
+                        value={taskForm.description}
+                        onChange={(e) =>
+                          setTaskForm({
+                            ...taskForm,
+                            description: e.target.value
+                          })
+                        }
+                        placeholder="Enter task details"
+                      />
+
+                      <label>Priority</label>
+
+                      <select
+                        value={taskForm.priority}
+                        onChange={(e) =>
+                          setTaskForm({
+                            ...taskForm,
+                            priority: e.target.value
+                          })
+                        }
+                      >
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                      </select>
+
+                      <label>Task Deadline</label>
+
+                      <input
+                        type="date"
+                        value={taskForm.due_date}
+                        onChange={(e) =>
+                          setTaskForm({
+                            ...taskForm,
+                            due_date: e.target.value
+                          })
+                        }
+                      />
+
+                      <button type="submit" disabled={savingTask}>
+                        {savingTask ? 'Saving...' : '➕ Add Task'}
+                      </button>
+                    </form>
+
+                    <h4>Saved Tasks ({tasks.length})</h4>
+
+                    {loadingTasks ? (
+                      <p>Loading tasks...</p>
+                    ) : tasks.length === 0 ? (
+                      <p>No tasks added yet.</p>
+                    ) : (
+                      tasks.map((task) => (
+                        <div className="task-item" key={task.id}>
+                          <strong>{task.title}</strong>
+
+                          <p>
+                            Project:{' '}
+                            {projects.find(
+                              (project) => project.id === task.project_id
+                            )?.name || 'Unknown'}
+                          </p>
+
+                          <p>Priority: {task.priority}</p>
+                          <p>Deadline: {task.due_date || 'Not set'}</p>
+                          <p>{task.description}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeQuickAction === 'Quick Calculator' && (
+                <div>
+                  <label>First number</label>
+
+                  <input
+                    type="number"
+                    value={calcA}
+                    onChange={(e) => setCalcA(e.target.value)}
+                    placeholder="Enter first number"
+                  />
+
+                  <label>Operation</label>
+
+                  <select
+                    value={calcOperator}
+                    onChange={(e) => setCalcOperator(e.target.value)}
+                  >
+                    <option value="+">Addition (+)</option>
+                    <option value="-">Subtraction (-)</option>
+                    <option value="*">Multiplication (×)</option>
+                    <option value="/">Division (÷)</option>
+                  </select>
+
+                  <label>Second number</label>
+
+                  <input
+                    type="number"
+                    value={calcB}
+                    onChange={(e) => setCalcB(e.target.value)}
+                    placeholder="Enter second number"
+                  />
+
+                  <button className="primary-button" onClick={calculate}>
+                    Calculate
+                  </button>
+
+                  {calcResult !== null && (
+                    <p className="alert success">
+                      Result: {calcResult}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {activeQuickAction === 'Upload Document' && (
+                <div>
+                  <label>Select a document</label>
+
+                  <input
+                    type="file"
+                    onChange={(e) =>
+                      setSelectedFile(e.target.files?.[0] || null)
+                    }
+                  />
+
+                  {selectedFile && (
+                    <p>Selected: {selectedFile.name}</p>
+                  )}
+
+                  <p>
+                    File selection is ready. Cloud upload will be connected
+                    to Supabase Storage in a later stage.
+                  </p>
+                </div>
+              )}
+
+              {activeQuickAction === 'Generate Report' && (
+                <div>
+                  <h3>Workspace Summary Report</h3>
+
+                  <p>Workspace: {workspaceName}</p>
+                  <p>Profession: {displayProfession}</p>
+                  <p>Saved projects: {projects.length}</p>
+                  <p>Selected widgets: {widgets.length}</p>
+
+                  <button
+                    className="primary-button"
+                    onClick={() => {
+                      const report = [
+                        'BUILDSPHERE FLEX - WORKSPACE REPORT',
+                        `Workspace: ${workspaceName}`,
+                        `Profession: ${displayProfession}`,
+                        ...projects.map((project) =>
+                          `${project.name} | ${project.status} | ${project.progress}%`
+                        ),
+                        `Selected widgets: ${widgets.join(', ')}`
+                      ].join('\n')
+
+                      const blob = new Blob([report], {
+                        type: 'text/plain'
+                      })
+
+                      const url = URL.createObjectURL(blob)
+                      const link = document.createElement('a')
+
+                      link.href = url
+                      link.download = 'workspace-report.txt'
+                      link.click()
+
+                      URL.revokeObjectURL(url)
+                    }}
+                  >
+                    Download Report
+                  </button>
+                </div>
+              )}
+
+              {activeQuickAction === 'Search Everything' && (
+                <div>
+                  <label>Search your workspace</label>
+
+                  <input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search projects and modules..."
+                  />
+
+                  <div className="search-results">
+                    {[
+                      ...modules.map((item) => ({
+                        name: item.title,
+                        type: 'Module'
+                      })),
+                      ...projects.map((item) => ({
+                        name: item.name,
+                        type: 'Project'
+                      }))
+                    ]
+                      .filter((item) =>
+                        item.name.toLowerCase().includes(
+                          searchQuery.toLowerCase()
+                        )
+                      )
+                      .map((item, index) => (
+                        <p key={`${item.type}-${index}`}>
+                          {item.type}: {item.name}
+                        </p>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="recent-panel">
+            <h2>🕘 Recently Used</h2>
+
+            {recentItems.length === 0 ? (
+              <p>
+                No recent items yet. Open a workspace module to see it here.
+              </p>
+            ) : (
+              <ul>
+                {recentItems.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <footer className="dashboard-footer">
+            BuildSphere Flex · Built for every engineering workflow.
+          </footer>
+        </main>
+      </div>
+    )
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="auth-intro">
+        <div className="brand">
+          <span className="brand-icon">B</span>
+          <span>BuildSphere <strong>Flex</strong></span>
+        </div>
+
+        <div className="intro-content">
+          <p className="eyebrow">ONE WORKSPACE. ENDLESS POSSIBILITIES.</p>
+
+          <h1>
+            Your Workspace.<br />
+            Your Tools.<br />
+            Your Way.
+          </h1>
+
+          <p>
+            A flexible engineering workspace to manage projects,
+            create tools, organize documents and grow your workflow.
+          </p>
+
+          <div className="intro-features">
+            <span>✓ Personalized workspace</span>
+            <span>✓ Engineering tools</span>
+            <span>✓ Smarter project management</span>
+          </div>
+        </div>
+
+        <p className="intro-footer">Build better. Work smarter.</p>
+      </section>
+
+      <section className="auth-panel">
+        <div className="auth-box">
+          <p className="eyebrow">
+            {mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}
+          </p>
+
+          <h2>
+            {mode === 'login'
+              ? 'Login to your account'
+              : 'Create your account'}
+          </h2>
+
+          <p className="auth-subtitle">
+            {mode === 'login'
+              ? 'Enter your details to access your workspace.'
+              : 'Join BuildSphere Flex and create your workspace.'}
+          </p>
+
+          {error && <div className="alert error">{error}</div>}
+          {message && <div className="alert success">{message}</div>}
+
+          <form onSubmit={handleSubmit}>
+            {mode === 'signup' && (
+              <>
+                <label>Full name</label>
+
+                <input
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
+
+                <label>Profession</label>
+
+                <select
+                  value={profession}
+                  onChange={(e) => setProfession(e.target.value)}
+                  required
+                >
+                  <option value="">Select your profession</option>
+
+                  {professions.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+
+            <label>Email address</label>
+
+            <input
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <label>Password</label>
+
+            <input
+              type="password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              required
+            />
+
+            {mode === 'signup' && (
+              <>
+                <label>Confirm password</label>
+
+                <input
+                  type="password"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </>
+            )}
+
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={submitting}
+            >
+              {submitting
+                ? 'Please wait...'
+                : mode === 'login'
+                  ? 'Login'
+                  : 'Create account'}
+            </button>
+          </form>
+
+          <div className="auth-switch">
+            {mode === 'login' ? (
+              <>
+                Don't have an account?{' '}
+                <button
+                  onClick={() => {
+                    setMode('signup')
+                    clearMessages()
+                  }}
+                >
+                  Sign up
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button
+                  onClick={() => {
+                    setMode('login')
+                    clearMessages()
+                  }}
+                >
+                  Login
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}
