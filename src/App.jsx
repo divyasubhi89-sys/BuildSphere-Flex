@@ -1521,6 +1521,13 @@ function startEditingProject(project) {
                         <div className="project-item" key={project.id}>
                           <div className="project-item-details">
                             <strong>📁 {project.name}</strong>
+                            <p>
+  Construction Type: {project.project_type || 'Not set'}
+</p>
+
+<p>
+  Work Category: {project.work_category || 'Not set'}
+</p>
 
                             {project.description && (
                               <p>{project.description}</p>
