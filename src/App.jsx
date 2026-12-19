@@ -147,7 +147,7 @@ const workActivitiesByCategory = {
     'Leak repair',
     'Pipe replacement',
     'Water testing'
-  ]
+  ],
     'Structural Repair': [
     'Structural inspection',
     'Crack assessment',
