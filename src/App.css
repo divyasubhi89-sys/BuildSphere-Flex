@@ -666,3 +666,11 @@ button {
     min-width: 0;
   }
 }
+
+.form-hint {
+  font-size: 13px;
+  color: #64748b;
+  margin: 6px 0 12px;
+  line-height: 1.5;
+}
+
