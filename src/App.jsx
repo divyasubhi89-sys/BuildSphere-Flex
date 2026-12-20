@@ -664,13 +664,27 @@ async function loadCalculationHistory(userId) {
   }
 
   setCalculationHistory(
-    (data || []).map((item) => ({
-      id: item.id,
-      type: item.calculation_type,
-      result: item.result,
-      details: item.details || '',
-      date: new Date(item.created_at).toLocaleString()
-    }))
+    (data || []).map((item) => {
+  let savedDetails = {}
+
+  try {
+    savedDetails = JSON.parse(item.details || '{}')
+  } catch {
+    savedDetails = {
+      description: item.details || '',
+      inputs: {}
+    }
+  }
+
+  return {
+    id: item.id,
+    type: item.calculation_type,
+    result: item.result,
+    details: savedDetails.description || '',
+    inputs: savedDetails.inputs || {},
+    date: new Date(item.created_at).toLocaleString()
+  }
+})
   )
 }
 async function deleteCalculation(id) {
@@ -689,6 +703,39 @@ async function deleteCalculation(id) {
   )
 
   setMessage('Calculation deleted successfully!')
+}
+function reuseCalculation(item) {
+  if (!item.inputs || Object.keys(item.inputs).length === 0) {
+    setMessage('This older calculation has no saved input values.')
+    return
+  }
+
+  if (item.type === 'Concrete Volume') {
+    setConcreteLength(item.inputs.length || '')
+    setConcreteWidth(item.inputs.width || '')
+    setConcreteHeight(item.inputs.height || '')
+    setConcreteResult(null)
+  }
+
+  else if (item.type === 'Brick Quantity') {
+    setWallLength(item.inputs.wallLength || '')
+    setWallHeight(item.inputs.wallHeight || '')
+    setBrickResult(null)
+  }
+
+  else if (item.type === 'Steel Weight') {
+    setSteelDiameter(item.inputs.steelDiameter || '')
+    setSteelLength(item.inputs.steelLength || '')
+    setSteelResult(null)
+  }
+
+  else if (item.type === 'Concrete Material Estimate') {
+    setMaterialConcreteVolume(item.inputs.materialConcreteVolume || '')
+    setMaterialMixRatio(item.inputs.materialMixRatio || '1:2:4')
+    setMaterialResult(null)
+  }
+
+  setMessage('Previous inputs restored. Click Calculate to calculate again.')
 }
 function calculateBrickQuantity() {
   const length = Number(wallLength)
@@ -1897,7 +1944,7 @@ function calculateConcreteMaterials() {
                   <p className="form-hint">
                     These calculators provide preliminary estimates only. Confirm dimensions, material specifications, applicable standards and engineering designs before using results for actual construction.
                   </p>
-                  <h2>Concrete Volume Calculator</h2>
+                  
 
 <p>Calculate the concrete required for your construction work.</p>
 
@@ -1928,23 +1975,27 @@ function calculateConcreteMaterials() {
 <button onClick={calculateConcreteVolume}>
   Calculate Volume
 </button>
-
 {concreteResult !== null && (
   <div>
     <h3>Concrete Volume: {concreteResult}</h3>
 
     {!concreteResult.startsWith('Please') && (
       <button
-        onClick={() =>
-          saveCalculation(
-            'Concrete Volume',
-            concreteResult,
-            `Length: ${concreteLength} m, Width: ${concreteWidth} m, Height/Depth: ${concreteHeight} m`
-          )
-        }
-      >
-        Save Calculation
-      </button>
+  onClick={() =>
+    saveCalculation(
+      'Concrete Volume',
+      concreteResult,
+      `Length: ${concreteLength} m, Width: ${concreteWidth} m, Height: ${concreteHeight} m`,
+      {
+        length: concreteLength,
+        width: concreteWidth,
+        height: concreteHeight
+      }
+    )
+  }
+>
+  Save Calculation
+</button>
     )}
   </div>
 )}
@@ -1986,10 +2037,14 @@ function calculateConcreteMaterials() {
       <button
         onClick={() =>
           saveCalculation(
-            'Brick Quantity',
-            brickResult,
-            `Wall Length: ${wallLength} m, Wall Height: ${wallHeight} m`
-          )
+  'Brick Quantity',
+  brickResult,
+  `Wall Length: ${wallLength} m, Wall Height: ${wallHeight} m`,
+  {
+    wallLength: wallLength,
+    wallHeight: wallHeight
+  }
+)
         }
       >
         Save Calculation
@@ -2000,7 +2055,7 @@ function calculateConcreteMaterials() {
 
 <p>
   Note: Uses an assumed brick size of 190 × 90 mm,
-  10 mm mortar joints and 10% wastage. This is an estimate.
+  10 mm mortar joints and 10%<h2>Concrete Volume Calculator</h2> wastage. This is an estimate.
 </p>
 <hr />
 
@@ -2040,10 +2095,14 @@ function calculateConcreteMaterials() {
       <button
         onClick={() =>
           saveCalculation(
-            'Steel Weight',
-            steelResult,
-            `Diameter: ${steelDiameter} mm, Length: ${steelLength} m`
-          )
+  'Steel Weight',
+  steelResult,
+  `Diameter: ${steelDiameter} mm, Length: ${steelLength} m`,
+  {
+    steelDiameter: steelDiameter,
+    steelLength: steelLength
+  }
+)
         }
       >
         Save Calculation
@@ -2098,16 +2157,20 @@ function calculateConcreteMaterials() {
   <p>Coarse Aggregate: {materialResult.aggregate}</p>
 
   <button
-    onClick={() =>
-      saveCalculation(
-        'Concrete Material Estimate',
-        `Cement: ${materialResult.cement}, Sand: ${materialResult.sand}, Aggregate: ${materialResult.aggregate}`,
-        `Concrete Volume: ${materialConcreteVolume} m³, Mix Ratio: ${materialMixRatio}`
-      )
-    }
-  >
-    Save Calculation
-  </button>
+  onClick={() =>
+    saveCalculation(
+      'Concrete Material Estimate',
+      `Cement: ${materialResult.cement}, Sand: ${materialResult.sand}, Aggregate: ${materialResult.aggregate}`,
+      `Concrete Volume: ${materialConcreteVolume} m³, Mix Ratio: ${materialMixRatio}`,
+      {
+        materialConcreteVolume: materialConcreteVolume,
+        materialMixRatio: materialMixRatio
+      }
+    )
+  }
+>
+  Save Calculation
+</button>
 </div>
   )
 )}
@@ -2137,9 +2200,15 @@ function calculateConcreteMaterials() {
 
         <p><strong>Date:</strong> {item.date}</p>
 
-        <button onClick={() => deleteCalculation(item.id)}>
-          Delete
-        </button>
+        <div className="history-actions">
+  <button onClick={() => reuseCalculation(item)}>
+    Reuse
+  </button>
+
+  <button onClick={() => deleteCalculation(item.id)}>
+    Delete
+  </button>
+</div>
       </div>
     ))}
   </div>
