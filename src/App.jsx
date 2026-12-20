@@ -168,6 +168,7 @@ const [steelResult, setSteelResult] = useState(null)
 const [materialConcreteVolume, setMaterialConcreteVolume] = useState('')
 const [materialMixRatio, setMaterialMixRatio] = useState('1:2:4')
 const [materialResult, setMaterialResult] = useState(null)
+const [calculationHistory, setCalculationHistory] = useState([])
   const [taskForm, setTaskForm] = useState(emptyTaskForm)
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [savingTask, setSavingTask] = useState(false)
@@ -623,6 +624,29 @@ const [materialResult, setMaterialResult] = useState(null)
   const volume = length * width * height
 
   setConcreteResult(`${volume.toFixed(3)} m³`)
+}
+function saveCalculation(type, result, details = '') {
+  const newCalculation = {
+    id: Date.now(),
+    type,
+    result,
+    details,
+    date: new Date().toLocaleString()
+  }
+
+  setCalculationHistory((previous) => [
+    newCalculation,
+    ...previous
+  ])
+
+  setMessage('Calculation saved successfully!')
+}
+function deleteCalculation(id) {
+  setCalculationHistory((previous) =>
+    previous.filter((item) => item.id !== id)
+  )
+
+  setMessage('Calculation deleted successfully!')
 }
 function calculateBrickQuantity() {
   const length = Number(wallLength)
@@ -1864,7 +1888,23 @@ function calculateConcreteMaterials() {
 </button>
 
 {concreteResult !== null && (
-  <h3>Concrete Volume: {concreteResult}</h3>
+  <div>
+    <h3>Concrete Volume: {concreteResult}</h3>
+
+    {!concreteResult.startsWith('Please') && (
+      <button
+        onClick={() =>
+          saveCalculation(
+            'Concrete Volume',
+            concreteResult,
+            `Length: ${concreteLength} m, Width: ${concreteWidth} m, Height/Depth: ${concreteHeight} m`
+          )
+        }
+      >
+        Save Calculation
+      </button>
+    )}
+  </div>
 )}
 <hr />
 
@@ -1897,7 +1937,23 @@ function calculateConcreteMaterials() {
 </button>
 
 {brickResult !== null && (
-  <h3>Estimated Brick Quantity: {brickResult}</h3>
+  <div>
+    <h3>Estimated Brick Quantity: {brickResult}</h3>
+
+    {!brickResult.startsWith('Please') && (
+      <button
+        onClick={() =>
+          saveCalculation(
+            'Brick Quantity',
+            brickResult,
+            `Wall Length: ${wallLength} m, Wall Height: ${wallHeight} m`
+          )
+        }
+      >
+        Save Calculation
+      </button>
+    )}
+  </div>
 )}
 
 <p>
@@ -1935,7 +1991,23 @@ function calculateConcreteMaterials() {
 </button>
 
 {steelResult !== null && (
-  <h3>Estimated Steel Weight: {steelResult}</h3>
+  <div>
+    <h3>Estimated Steel Weight: {steelResult}</h3>
+
+    {!steelResult.startsWith('Please') && (
+      <button
+        onClick={() =>
+          saveCalculation(
+            'Steel Weight',
+            steelResult,
+            `Diameter: ${steelDiameter} mm, Length: ${steelLength} m`
+          )
+        }
+      >
+        Save Calculation
+      </button>
+    )}
+  </div>
 )}
 
 <p>
@@ -1977,11 +2049,24 @@ function calculateConcreteMaterials() {
     <h3>{materialResult}</h3>
   ) : (
     <div>
-      <h3>Estimated Material Requirements</h3>
-      <p>Cement: {materialResult.cement}</p>
-      <p>Sand: {materialResult.sand}</p>
-      <p>Coarse Aggregate: {materialResult.aggregate}</p>
-    </div>
+  <h3>Estimated Material Requirements</h3>
+
+  <p>Cement: {materialResult.cement}</p>
+  <p>Sand: {materialResult.sand}</p>
+  <p>Coarse Aggregate: {materialResult.aggregate}</p>
+
+  <button
+    onClick={() =>
+      saveCalculation(
+        'Concrete Material Estimate',
+        `Cement: ${materialResult.cement}, Sand: ${materialResult.sand}, Aggregate: ${materialResult.aggregate}`,
+        `Concrete Volume: ${materialConcreteVolume} m³, Mix Ratio: ${materialMixRatio}`
+      )
+    }
+  >
+    Save Calculation
+  </button>
+</div>
   )
 )}
 
@@ -1990,6 +2075,33 @@ function calculateConcreteMaterials() {
   cement density of 1440 kg/m³ and 50 kg cement bags.
   Actual quantities depend on the approved mix design.
 </p>
+<hr />
+
+<h2>Saved Calculation History</h2>
+
+<p>View and manage your previous engineering calculations.</p>
+
+{calculationHistory.length === 0 ? (
+  <p>No saved calculations yet.</p>
+) : (
+  <div className="calculation-history">
+    {calculationHistory.map((item) => (
+      <div key={item.id} className="history-item">
+        <h3>{item.type}</h3>
+
+        <p><strong>Result:</strong> {item.result}</p>
+
+        <p><strong>Details:</strong> {item.details}</p>
+
+        <p><strong>Date:</strong> {item.date}</p>
+
+        <button onClick={() => deleteCalculation(item.id)}>
+          Delete
+        </button>
+      </div>
+    ))}
+  </div>
+)}
                 </div>
               )}
 
