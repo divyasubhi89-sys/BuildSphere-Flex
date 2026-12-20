@@ -155,6 +155,13 @@ export default function App() {
 
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
+    const [concreteLength, setConcreteLength] = useState('')
+  const [concreteWidth, setConcreteWidth] = useState('')
+  const [concreteHeight, setConcreteHeight] = useState('')
+  const [concreteResult, setConcreteResult] = useState(null)
+  const [wallLength, setWallLength] = useState('')
+const [wallHeight, setWallHeight] = useState('')
+const [brickResult, setBrickResult] = useState(null)
   const [taskForm, setTaskForm] = useState(emptyTaskForm)
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [savingTask, setSavingTask] = useState(false)
@@ -590,6 +597,52 @@ export default function App() {
       setSavingProject(false)
     }
   }
+  function calculateConcreteVolume() {
+  const length = Number(concreteLength)
+  const width = Number(concreteWidth)
+  const height = Number(concreteHeight)
+
+  if (
+    !concreteLength ||
+    !concreteWidth ||
+    !concreteHeight ||
+    length <= 0 ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    setConcreteResult('Please enter valid measurements.')
+    return
+  }
+
+  const volume = length * width * height
+
+  setConcreteResult(`${volume.toFixed(3)} m³`)
+}
+function calculateBrickQuantity() {
+  const length = Number(wallLength)
+  const height = Number(wallHeight)
+
+  if (!wallLength || !wallHeight || length <= 0 || height <= 0) {
+    setBrickResult('Please enter valid wall measurements.')
+    return
+  }
+
+  const brickLength = 0.19
+  const brickHeight = 0.09
+  const mortarThickness = 0.01
+
+  const wallArea = length * height
+
+  const brickFaceArea =
+    (brickLength + mortarThickness) *
+    (brickHeight + mortarThickness)
+
+  const quantity = Math.ceil((wallArea / brickFaceArea) * 1.10)
+
+  setBrickResult(
+    `${quantity} bricks (including 10% wastage)`
+  )
+}
 
   async function updateProject(event) {
     event.preventDefault()
@@ -1729,6 +1782,79 @@ export default function App() {
                   <p className="form-hint">
                     These calculators provide preliminary estimates only. Confirm dimensions, material specifications, applicable standards and engineering designs before using results for actual construction.
                   </p>
+                  <h2>Concrete Volume Calculator</h2>
+
+<p>Calculate the concrete required for your construction work.</p>
+
+<label>Length (metres)</label>
+<input
+  type="number"
+  value={concreteLength}
+  onChange={(e) => setConcreteLength(e.target.value)}
+  placeholder="Enter length"
+/>
+
+<label>Width (metres)</label>
+<input
+  type="number"
+  value={concreteWidth}
+  onChange={(e) => setConcreteWidth(e.target.value)}
+  placeholder="Enter width"
+/>
+
+<label>Height / Depth (metres)</label>
+<input
+  type="number"
+  value={concreteHeight}
+  onChange={(e) => setConcreteHeight(e.target.value)}
+  placeholder="Enter height"
+/>
+
+<button onClick={calculateConcreteVolume}>
+  Calculate Volume
+</button>
+
+{concreteResult !== null && (
+  <h3>Concrete Volume: {concreteResult}</h3>
+)}
+<hr />
+
+<h2>Brick Quantity Calculator</h2>
+
+<p>Estimate the number of bricks required for a wall.</p>
+
+<label>Wall Length (metres)</label>
+<input
+  type="number"
+  min="0"
+  step="any"
+  value={wallLength}
+  onChange={(e) => setWallLength(e.target.value)}
+  placeholder="Enter wall length"
+/>
+
+<label>Wall Height (metres)</label>
+<input
+  type="number"
+  min="0"
+  step="any"
+  value={wallHeight}
+  onChange={(e) => setWallHeight(e.target.value)}
+  placeholder="Enter wall height"
+/>
+
+<button onClick={calculateBrickQuantity}>
+  Calculate Bricks
+</button>
+
+{brickResult !== null && (
+  <h3>Estimated Brick Quantity: {brickResult}</h3>
+)}
+
+<p>
+  Note: Uses an assumed brick size of 190 × 90 mm,
+  10 mm mortar joints and 10% wastage. This is an estimate.
+</p>
                 </div>
               )}
 
