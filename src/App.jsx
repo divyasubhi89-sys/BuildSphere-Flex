@@ -165,6 +165,9 @@ const [brickResult, setBrickResult] = useState(null)
 const [steelDiameter, setSteelDiameter] = useState('')
 const [steelLength, setSteelLength] = useState('')
 const [steelResult, setSteelResult] = useState(null)
+const [materialConcreteVolume, setMaterialConcreteVolume] = useState('')
+const [materialMixRatio, setMaterialMixRatio] = useState('1:2:4')
+const [materialResult, setMaterialResult] = useState(null)
   const [taskForm, setTaskForm] = useState(emptyTaskForm)
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [savingTask, setSavingTask] = useState(false)
@@ -664,7 +667,32 @@ function calculateSteelWeight() {
 
   setSteelResult(`${weight.toFixed(2)} kg`)
 }
+function calculateConcreteMaterials() {
+  const volume = Number(materialConcreteVolume)
 
+  if (!materialConcreteVolume || volume <= 0) {
+    setMaterialResult('Please enter a valid concrete volume.')
+    return
+  }
+
+  const ratioParts = materialMixRatio.split(':').map(Number)
+
+  const totalParts = ratioParts.reduce((sum, part) => sum + part, 0)
+
+  const dryVolume = volume * 1.54
+
+  const cementVolume = (dryVolume * ratioParts[0]) / totalParts
+  const sandVolume = (dryVolume * ratioParts[1]) / totalParts
+  const aggregateVolume = (dryVolume * ratioParts[2]) / totalParts
+
+  const cementBags = (cementVolume * 1440) / 50
+
+  setMaterialResult({
+    cement: `${cementBags.toFixed(2)} bags`,
+    sand: `${sandVolume.toFixed(3)} m³`,
+    aggregate: `${aggregateVolume.toFixed(3)} m³`
+  })
+}
   async function updateProject(event) {
     event.preventDefault()
     clearMessages()
@@ -1913,6 +1941,54 @@ function calculateSteelWeight() {
 <p>
   Note: Uses the approximate formula D² / 162 × Length.
   This is a theoretical estimate, not a structural design check.
+</p>
+<hr />
+
+<h2>Concrete Material Estimator</h2>
+
+<p>Estimate the materials required for concrete work.</p>
+
+<label>Required Concrete Volume (m³)</label>
+<input
+  type="number"
+  min="0"
+  step="any"
+  value={materialConcreteVolume}
+  onChange={(e) => setMaterialConcreteVolume(e.target.value)}
+  placeholder="Enter concrete volume"
+/>
+
+<label>Concrete Mix Ratio</label>
+<select
+  value={materialMixRatio}
+  onChange={(e) => setMaterialMixRatio(e.target.value)}
+>
+  <option value="1:2:4">1 : 2 : 4</option>
+  <option value="1:1.5:3">1 : 1.5 : 3</option>
+  <option value="1:3:6">1 : 3 : 6</option>
+</select>
+
+<button onClick={calculateConcreteMaterials}>
+  Estimate Materials
+</button>
+
+{materialResult !== null && (
+  typeof materialResult === 'string' ? (
+    <h3>{materialResult}</h3>
+  ) : (
+    <div>
+      <h3>Estimated Material Requirements</h3>
+      <p>Cement: {materialResult.cement}</p>
+      <p>Sand: {materialResult.sand}</p>
+      <p>Coarse Aggregate: {materialResult.aggregate}</p>
+    </div>
+  )
+)}
+
+<p>
+  Note: Estimates use a dry-volume factor of 1.54,
+  cement density of 1440 kg/m³ and 50 kg cement bags.
+  Actual quantities depend on the approved mix design.
 </p>
                 </div>
               )}
