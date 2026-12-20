@@ -667,33 +667,46 @@ export default function App() {
   }
 
   function openModule(title) {
-    setRecentItems((previous) =>
-      [title, ...previous.filter((item) => item !== title)].slice(0, 5)
-    )
-
-    if (title === 'My Projects') {
-      openQuickAction('New Project')
-      return
-    }
-
-    setMessage(`${title} will be developed in the next module stage.`)
+  if (title === 'My Projects') {
+    openQuickAction('My Projects')
+    return
   }
 
-  function openQuickAction(action) {
-    setActiveQuickAction(action)
-    setCalcResult(null)
-    setSelectedFile(null)
-    clearMessages()
+  setRecentItems((previous) =>
+    [title, ...previous.filter((item) => item !== title)].slice(0, 5)
+  )
 
-    if (action === 'New Project') {
-      setEditingProject(null)
-      setProjectForm(emptyProjectForm)
-    }
+  setMessage(`${title} will be developed in the next module stage.`)
+}
 
-    setRecentItems((previous) =>
-      [action, ...previous.filter((item) => item !== action)].slice(0, 5)
-    )
+function openQuickAction(action) {
+  setActiveQuickAction(action)
+  setCalcResult(null)
+  setSelectedFile(null)
+  clearMessages()
+
+  if (action === 'New Project') {
+    setEditingProject(null)
+    setProjectForm(emptyProjectForm)
   }
+
+  if (action === 'My Projects') {
+    setProjectSearch('')
+    setProjectFilter('All')
+    setProjectSort('newest')
+  }
+
+  if (action === 'Add New Task') {
+    setTaskForm({
+      ...emptyTaskForm,
+      project_id: projects[0]?.id || ''
+    })
+  }
+
+  setRecentItems((previous) =>
+    [action, ...previous.filter((item) => item !== action)].slice(0, 5)
+  )
+}
 
   function handleProjectField(field, value) {
     setProjectForm((previous) => ({
@@ -1365,22 +1378,34 @@ export default function App() {
               <p>Complete common tasks with fewer clicks.</p>
 
               <div className="quick-buttons">
-                <button onClick={() => openQuickAction('New Project')}>
-                  📁 New Project
-                </button>
-                <button onClick={() => openQuickAction('Quick Calculator')}>
-                  🧮 Quick Calculator
-                </button>
-                <button onClick={() => openQuickAction('Upload Document')}>
-                  📤 Upload Document
-                </button>
-                <button onClick={() => openQuickAction('Generate Report')}>
-                  📊 Generate Report
-                </button>
-                <button onClick={() => openQuickAction('Search Everything')}>
-                  🔍 Search Everything
-                </button>
-              </div>
+  <button onClick={() => openQuickAction('New Project')}>
+    📁 New Project
+  </button>
+
+  <button onClick={() => openQuickAction('My Projects')}>
+    📂 My Projects
+  </button>
+
+  <button onClick={() => openQuickAction('Add New Task')}>
+    ✅ Add New Task
+  </button>
+
+  <button onClick={() => openQuickAction('Quick Calculator')}>
+    🧮 Quick Calculator
+  </button>
+
+  <button onClick={() => openQuickAction('Upload Document')}>
+    📤 Upload Document
+  </button>
+
+  <button onClick={() => openQuickAction('Generate Report')}>
+    📊 Generate Report
+  </button>
+
+  <button onClick={() => openQuickAction('Search Everything')}>
+    🔍 Search Everything
+  </button>
+</div>
             </section>
           )}
 
@@ -1948,6 +1973,228 @@ export default function App() {
                   </div>
                 </div>
               )}
+              {activeQuickAction === 'My Projects' && (
+  <div className="saved-projects">
+    <h3>📂 My Projects ({projects.length})</h3>
+
+    <div className="project-search-filters">
+      <input
+        value={projectSearch}
+        onChange={(e) => setProjectSearch(e.target.value)}
+        placeholder="Search projects..."
+      />
+
+      <select
+        value={projectFilter}
+        onChange={(e) => setProjectFilter(e.target.value)}
+      >
+        <option value="All">All Statuses</option>
+        {projectStatuses.map((status) => (
+          <option key={status} value={status}>
+            {status}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={projectSort}
+        onChange={(e) => setProjectSort(e.target.value)}
+      >
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="deadline_earliest">Earliest Deadline</option>
+        <option value="deadline_latest">Latest Deadline</option>
+        <option value="progress_high">Highest Progress</option>
+        <option value="progress_low">Lowest Progress</option>
+      </select>
+    </div>
+
+    {loadingProjects ? (
+      <p>Loading projects...</p>
+    ) : filteredProjects.length === 0 ? (
+      <p>No matching projects found.</p>
+    ) : (
+      filteredProjects.map((project) => (
+        <div className="project-item" key={project.id}>
+          <div className="project-item-details">
+            <strong>📁 {project.name}</strong>
+            <p>Construction Type: {project.project_type || 'Not set'}</p>
+            <p>Work Category: {project.work_category || 'Not set'}</p>
+            <p>Status: {project.status}</p>
+            <p>Deadline: {project.due_date || 'Not set'}</p>
+            <p>Progress: {project.progress}%</p>
+
+            <div className="project-progress-track">
+              <div
+                className="project-progress-fill"
+                style={{ width: `${project.progress}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="project-item-actions">
+            <button
+              className="logout-button"
+              onClick={() =>
+                startEditingProject(
+                  projects.find((item) => item.id === project.id)
+                )
+              }
+            >
+              ✏️ Edit
+            </button>
+
+            <button
+              className="logout-button"
+              onClick={() => deleteProject(project.id)}
+            >
+              🗑 Delete
+            </button>
+          </div>
+        </div>
+      ))
+    )}
+
+    <button
+      className="primary-button"
+      onClick={() => openQuickAction('New Project')}
+    >
+      ➕ Create New Project
+    </button>
+  </div>
+)}
+
+{activeQuickAction === 'Add New Task' && (
+  <div className="task-management">
+    <h3>✅ Add New Task</h3>
+
+    {projects.length === 0 ? (
+      <p>Please create a project before adding a task.</p>
+    ) : (
+      <form onSubmit={createTask} className="task-form">
+        <label>Select Project</label>
+        <select
+          value={taskForm.project_id}
+          onChange={(e) =>
+            setTaskForm({
+              ...taskForm,
+              project_id: e.target.value
+            })
+          }
+          required
+        >
+          <option value="">Choose a project</option>
+          {projects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </select>
+
+        <label>Task Title</label>
+        <input
+          value={taskForm.title}
+          onChange={(e) =>
+            setTaskForm({ ...taskForm, title: e.target.value })
+          }
+          placeholder="Enter task title"
+          required
+        />
+
+        <label>Description</label>
+        <textarea
+          value={taskForm.description}
+          onChange={(e) =>
+            setTaskForm({
+              ...taskForm,
+              description: e.target.value
+            })
+          }
+          placeholder="Enter task details"
+        />
+
+        <label>Priority</label>
+        <select
+          value={taskForm.priority}
+          onChange={(e) =>
+            setTaskForm({
+              ...taskForm,
+              priority: e.target.value
+            })
+          }
+        >
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+
+        <label>Task Deadline</label>
+        <input
+          type="date"
+          value={taskForm.due_date}
+          onChange={(e) =>
+            setTaskForm({
+              ...taskForm,
+              due_date: e.target.value
+            })
+          }
+        />
+
+        <button type="submit" disabled={savingTask}>
+          {savingTask ? 'Saving...' : '➕ Add Task'}
+        </button>
+      </form>
+    )}
+
+    <h4>Saved Tasks ({tasks.length})</h4>
+
+    {loadingTasks ? (
+      <p>Loading tasks...</p>
+    ) : tasks.length === 0 ? (
+      <p>No tasks added yet.</p>
+    ) : (
+      tasks.map((task) => (
+        <div className="task-item" key={task.id}>
+          <div className="task-item-details">
+            <strong>{task.is_completed ? '✅ ' : '📌 '}{task.title}</strong>
+            <p>
+              Project: {
+                projects.find((project) => project.id === task.project_id)?.name ||
+                'Unknown'
+              }
+            </p>
+            <p>Priority: {task.priority}</p>
+            <p>Deadline: {task.due_date || 'Not set'}</p>
+            <p>Status: {task.is_completed ? 'Completed' : 'Pending'}</p>
+          </div>
+
+          <div className="task-item-actions">
+            <button
+              type="button"
+              onClick={() => toggleTaskCompletion(task)}
+            >
+              {task.is_completed ? '↩ Undo' : '✓ Complete'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => editTask(task)}
+            >
+              ✏️ Edit
+            </button>
+
+            <button
+              type="button"
+              onClick={() => deleteTask(task.id)}
+            >
+              🗑 Delete
+            </button>
+          </div>
+        </div>
+      ))
+    )}
+  </div>
+)}
 
               {activeQuickAction === 'Quick Calculator' && (
                 <div>
@@ -2079,21 +2326,31 @@ export default function App() {
             </section>
           )}
 
-          <section className="recent-panel">
-            <h2>🕘 Recently Used</h2>
+        <section className="recent-panel">
+  <h2>🕘 Recently Used</h2>
 
-            {recentItems.length === 0 ? (
-              <p>
-                No recent items yet. Open a workspace module to see it here.
-              </p>
-            ) : (
-              <ul>
-                {recentItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-          </section>
+  {recentItems.length === 0 ? (
+    <p>No recent items yet. Open a workspace module to see it here.</p>
+  ) : (
+    <div className="quick-buttons">
+      {recentItems.map((item) => (
+        <button
+          key={item}
+          onClick={() => {
+            if (modules.some((module) => module.title === item)) {
+              openModule(item)
+            } else {
+              openQuickAction(item)
+            }
+          }}
+        >
+          ↗ {item}
+        </button>
+      ))}
+    </div>
+  )}
+</section>
+            
 
           <footer className="dashboard-footer">
             BuildSphere Flex · Built for every engineering workflow.
