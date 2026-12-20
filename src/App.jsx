@@ -271,6 +271,7 @@ const [calculationHistory, setCalculationHistory] = useState([])
       setLoadingProjects(true)
       setLoadingTasks(true)
       setError('')
+      await loadCalculationHistory(session.user.id)
 
       const [profileResult, workspaceResult, projectsResult, tasksResult] =
         await Promise.all([
@@ -625,23 +626,64 @@ const [calculationHistory, setCalculationHistory] = useState([])
 
   setConcreteResult(`${volume.toFixed(3)} m³`)
 }
-function saveCalculation(type, result, details = '') {
-  const newCalculation = {
-    id: Date.now(),
-    type,
-    result,
-    details,
-    date: new Date().toLocaleString()
+async function saveCalculation(type, result, details = '') {
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    setMessage('Please log in to save calculations.')
+    return
   }
 
-  setCalculationHistory((previous) => [
-    newCalculation,
-    ...previous
-  ])
+  const { error } = await supabase
+    .from('saved_calculations')
+    .insert({
+      user_id: user.id,
+      calculation_type: type,
+      result: String(result),
+      details: details
+    })
+
+  if (error) {
+    setMessage(error.message)
+    return
+  }
 
   setMessage('Calculation saved successfully!')
+  loadCalculationHistory(user.id)
 }
-function deleteCalculation(id) {
+async function loadCalculationHistory(userId) {
+  const { data, error } = await supabase
+    .from('saved_calculations')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    setMessage(error.message)
+    return
+  }
+
+  setCalculationHistory(
+    (data || []).map((item) => ({
+      id: item.id,
+      type: item.calculation_type,
+      result: item.result,
+      details: item.details || '',
+      date: new Date(item.created_at).toLocaleString()
+    }))
+  )
+}
+async function deleteCalculation(id) {
+  const { error } = await supabase
+    .from('saved_calculations')
+    .delete()
+    .eq('id', id)
+
+  if (error) {
+    setMessage(error.message)
+    return
+  }
+
   setCalculationHistory((previous) =>
     previous.filter((item) => item.id !== id)
   )
