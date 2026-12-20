@@ -19,47 +19,19 @@ const professions = [
 const constructionTypes = [
   {
     name: 'New House Construction',
-    categories: [
-      'Foundation',
-      'Structural Work',
-      'Brickwork',
-      'Plastering',
-      'Roofing',
-      'Flooring',
-      'Painting'
-    ]
+    categories: ['Foundation', 'Structural Work', 'Brickwork', 'Plastering', 'Roofing', 'Flooring', 'Painting']
   },
   {
     name: 'House Renovation',
-    categories: [
-      'Demolition',
-      'Wall Repair',
-      'Flooring',
-      'Painting',
-      'Electrical Repair',
-      'Plumbing Repair'
-    ]
+    categories: ['Demolition', 'Wall Repair', 'Flooring', 'Painting', 'Electrical Repair', 'Plumbing Repair']
   },
   {
     name: 'Building Restoration',
-    categories: [
-      'Structural Repair',
-      'Crack Repair',
-      'Masonry Restoration',
-      'Waterproofing',
-      'Roof Restoration'
-    ]
+    categories: ['Structural Repair', 'Crack Repair', 'Masonry Restoration', 'Waterproofing', 'Roof Restoration']
   },
   {
     name: 'Commercial Construction',
-    categories: [
-      'Foundation',
-      'Structural Work',
-      'Brickwork',
-      'Electrical Work',
-      'Plumbing',
-      'Finishing'
-    ]
+    categories: ['Foundation', 'Structural Work', 'Brickwork', 'Electrical Work', 'Plumbing', 'Finishing']
   },
   {
     name: 'Other',
@@ -192,16 +164,6 @@ const workActivitiesByCategory = {
     'Custom activity'
   ]
 }
-function getActivitiesForCategory(category) {
-  const selectedCategory = (category || '').trim().toLowerCase()
-
-  const matchedCategory = Object.entries(workActivitiesByCategory).find(
-    ([categoryName]) =>
-      categoryName.trim().toLowerCase() === selectedCategory
-  )
-
-  return matchedCategory ? matchedCategory[1] : []
-}
 
 const defaultWidgets = [
   'projects',
@@ -291,6 +253,81 @@ const projectStatuses = [
   'On Hold'
 ]
 
+function getActivitiesForCategory(category) {
+  const selectedCategory = (category || '').trim().toLowerCase()
+
+  const matchedCategory = Object.entries(workActivitiesByCategory).find(
+    ([categoryName]) =>
+      categoryName.trim().toLowerCase() === selectedCategory
+  )
+
+  return matchedCategory ? matchedCategory[1] : []
+}
+
+// Calculate progress using completed activities.
+function calculateActivityProgress(activities = [], statuses = {}) {
+  if (!Array.isArray(activities) || activities.length === 0) {
+    return null
+  }
+
+  const completedCount = activities.filter(
+    (activity) => statuses?.[activity] === 'Completed'
+  ).length
+
+  return Math.round((completedCount / activities.length) * 100)
+}
+
+// Get the effective project progress.
+function getProjectProgress(project) {
+  const activities = project.work_activities || []
+
+  if (activities.length > 0) {
+    return calculateActivityProgress(
+      activities,
+      project.work_activity_status || {}
+    )
+  }
+
+  return Number(project.progress) || 0
+}
+
+// Get project status from its activity statuses.
+function getProjectStatus(project) {
+  if (project.status === 'On Hold') {
+    return 'On Hold'
+  }
+
+  const activities = project.work_activities || []
+
+  if (activities.length === 0) {
+    return project.status || 'Not Started'
+  }
+
+  const progress = calculateActivityProgress(
+    activities,
+    project.work_activity_status || {}
+  )
+
+  const statuses = activities.map(
+    (activity) =>
+      project.work_activity_status?.[activity] || 'Pending'
+  )
+
+  if (statuses.every((status) => status === 'Completed')) {
+    return 'Completed'
+  }
+
+  if (
+    statuses.some(
+      (status) => status === 'Completed' || status === 'In Progress'
+    ) || progress > 0
+  ) {
+    return 'In Progress'
+  }
+
+  return 'Not Started'
+}
+
 export default function App() {
   const [mode, setMode] = useState('login')
   const [session, setSession] = useState(null)
@@ -350,8 +387,24 @@ export default function App() {
     : []
 
   const availableActivities = getActivitiesForCategory(
-  projectForm.work_category
-)
+    projectForm.work_category
+  )
+
+  const formHasActivities = projectForm.work_activities.length > 0
+
+  const calculatedFormProgress = formHasActivities
+    ? calculateActivityProgress(
+        projectForm.work_activities,
+        projectForm.work_activity_status
+      )
+    : Number(projectForm.progress) || 0
+
+  const calculatedFormStatus = formHasActivities
+    ? getProjectStatus({
+        ...projectForm,
+        progress: calculatedFormProgress
+      })
+    : projectForm.status
 
   useEffect(() => {
     let mounted = true
@@ -440,9 +493,7 @@ export default function App() {
       }
 
       if (workspaceResult.error) {
-        setError(
-          'Workspace loading error: ' + workspaceResult.error.message
-        )
+        setError('Workspace loading error: ' + workspaceResult.error.message)
       } else if (workspaceResult.data) {
         const data = workspaceResult.data
 
@@ -651,6 +702,47 @@ export default function App() {
     }))
   }
 
+  function updateActivityStatus(activity, status) {
+    setProjectForm((previous) => ({
+      ...previous,
+      work_activity_status: {
+        ...previous.work_activity_status,
+        [activity]: status
+      }
+    }))
+  }
+
+  function getProjectDataFromForm() {
+    const activities = projectForm.work_activities || []
+    const statuses = projectForm.work_activity_status || {}
+
+    const progress = activities.length > 0
+      ? calculateActivityProgress(activities, statuses)
+      : Number(projectForm.progress)
+
+    const status = activities.length > 0
+      ? getProjectStatus({
+          ...projectForm,
+          progress,
+          work_activities: activities,
+          work_activity_status: statuses
+        })
+      : projectForm.status
+
+    return {
+      name: projectForm.name.trim(),
+      description: projectForm.description.trim(),
+      start_date: projectForm.start_date || null,
+      due_date: projectForm.due_date || null,
+      status,
+      progress,
+      project_type: projectForm.project_type,
+      work_category: projectForm.work_category,
+      work_activities: activities,
+      work_activity_status: statuses
+    }
+  }
+
   async function createProject(event) {
     event.preventDefault()
     clearMessages()
@@ -670,9 +762,20 @@ export default function App() {
       return
     }
 
-    const progress = Number(projectForm.progress)
+    if (projectForm.start_date && projectForm.due_date) {
+      if (projectForm.due_date < projectForm.start_date) {
+        setError('Deadline cannot be earlier than the start date.')
+        return
+      }
+    }
 
-    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+    const projectData = getProjectDataFromForm()
+
+    if (
+      !Number.isFinite(projectData.progress) ||
+      projectData.progress < 0 ||
+      projectData.progress > 100
+    ) {
       setError('Progress must be between 0 and 100.')
       return
     }
@@ -680,19 +783,6 @@ export default function App() {
     setSavingProject(true)
 
     try {
-      const projectData = {
-        name: projectForm.name.trim(),
-        description: projectForm.description.trim(),
-        start_date: projectForm.start_date || null,
-        due_date: projectForm.due_date || null,
-        status: projectForm.status,
-        progress,
-        project_type: projectForm.project_type,
-        work_category: projectForm.work_category,
-        work_activities: projectForm.work_activities || [],
-        work_activity_status: projectForm.work_activity_status || {}
-      }
-
       const { data, error } = await supabase
         .from('projects')
         .insert({
@@ -729,30 +819,34 @@ export default function App() {
 
     setSavingTask(true)
 
-    const taskData = {
-      user_id: session.user.id,
-      project_id: taskForm.project_id,
-      title: taskForm.title.trim(),
-      description: taskForm.description.trim(),
-      priority: taskForm.priority,
-      due_date: taskForm.due_date || null
+    try {
+      const taskData = {
+        user_id: session.user.id,
+        project_id: taskForm.project_id,
+        title: taskForm.title.trim(),
+        description: taskForm.description.trim(),
+        priority: taskForm.priority,
+        due_date: taskForm.due_date || null
+      }
+
+      const { data, error } = await supabase
+        .from('project_tasks')
+        .insert(taskData)
+        .select('*')
+        .single()
+
+      if (error) {
+        setError('Could not create task: ' + error.message)
+      } else {
+        setTasks((previous) => [data, ...previous])
+        setTaskForm(emptyTaskForm)
+        setMessage('Task created successfully!')
+      }
+    } catch (err) {
+      setError('Could not create task: ' + err.message)
+    } finally {
+      setSavingTask(false)
     }
-
-    const { data, error } = await supabase
-      .from('project_tasks')
-      .insert(taskData)
-      .select('*')
-      .single()
-
-    if (error) {
-      setError('Could not create task: ' + error.message)
-    } else {
-      setTasks((previous) => [data, ...previous])
-      setTaskForm(emptyTaskForm)
-      setMessage('Task created successfully!')
-    }
-
-    setSavingTask(false)
   }
 
   async function toggleTaskCompletion(task) {
@@ -858,19 +952,25 @@ export default function App() {
       return
     }
 
-    if (!projectForm.project_type) {
-      setError('Please select a construction type.')
+    if (!projectForm.project_type || !projectForm.work_category) {
+      setError('Please select a construction type and work category.')
       return
     }
 
-    if (!projectForm.work_category) {
-      setError('Please select a work category.')
-      return
+    if (projectForm.start_date && projectForm.due_date) {
+      if (projectForm.due_date < projectForm.start_date) {
+        setError('Deadline cannot be earlier than the start date.')
+        return
+      }
     }
 
-    const progress = Number(projectForm.progress)
+    const projectData = getProjectDataFromForm()
 
-    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+    if (
+      !Number.isFinite(projectData.progress) ||
+      projectData.progress < 0 ||
+      projectData.progress > 100
+    ) {
       setError('Progress must be between 0 and 100.')
       return
     }
@@ -881,16 +981,7 @@ export default function App() {
       const { data, error } = await supabase
         .from('projects')
         .update({
-          name: projectForm.name.trim(),
-          description: projectForm.description.trim(),
-          start_date: projectForm.start_date || null,
-          due_date: projectForm.due_date || null,
-          status: projectForm.status,
-          progress,
-          project_type: projectForm.project_type,
-          work_category: projectForm.work_category,
-          work_activities: projectForm.work_activities || [],
-          work_activity_status: projectForm.work_activity_status || {},
+          ...projectData,
           updated_at: new Date().toISOString()
         })
         .eq('id', editingProject.id)
@@ -1057,7 +1148,14 @@ export default function App() {
       session.user.user_metadata?.profession ||
       'Not selected'
 
+    const getEffectiveProject = (project) => ({
+      ...project,
+      progress: getProjectProgress(project),
+      status: getProjectStatus(project)
+    })
+
     const filteredProjects = projects
+      .map(getEffectiveProject)
       .filter((project) => {
         const matchesSearch =
           (project.name || '').toLowerCase().includes(projectSearch.toLowerCase()) ||
@@ -1079,32 +1177,34 @@ export default function App() {
           case 'deadline_latest':
             return (b.due_date || '').localeCompare(a.due_date || '')
           case 'progress_high':
-            return Number(b.progress || 0) - Number(a.progress || 0)
+            return b.progress - a.progress
           case 'progress_low':
-            return Number(a.progress || 0) - Number(b.progress || 0)
+            return a.progress - b.progress
           default:
             return new Date(b.created_at) - new Date(a.created_at)
         }
       })
 
-    const totalProjects = projects.length
-    const completedProjects = projects.filter(
+    const effectiveProjects = projects.map(getEffectiveProject)
+
+    const totalProjects = effectiveProjects.length
+    const completedProjects = effectiveProjects.filter(
       (project) => project.status === 'Completed'
     ).length
-    const inProgressProjects = projects.filter(
+    const inProgressProjects = effectiveProjects.filter(
       (project) => project.status === 'In Progress'
     ).length
-    const notStartedProjects = projects.filter(
+    const notStartedProjects = effectiveProjects.filter(
       (project) => project.status === 'Not Started'
     ).length
-    const onHoldProjects = projects.filter(
+    const onHoldProjects = effectiveProjects.filter(
       (project) => project.status === 'On Hold'
     ).length
 
     const averageProgress = totalProjects
       ? Math.round(
-          projects.reduce(
-            (total, project) => total + Number(project.progress || 0),
+          effectiveProjects.reduce(
+            (total, project) => total + project.progress,
             0
           ) / totalProjects
         )
@@ -1113,7 +1213,7 @@ export default function App() {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    const deadlineProjects = projects.filter(
+    const deadlineProjects = effectiveProjects.filter(
       (project) => project.due_date && project.status !== 'Completed'
     )
 
@@ -1153,6 +1253,7 @@ export default function App() {
                   theme: theme === 'light' ? 'dark' : 'light'
                 })
               }
+              disabled={saving}
             >
               {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
             </button>
@@ -1400,6 +1501,7 @@ export default function App() {
                                       'work_activities',
                                       updatedActivities
                                     )
+
                                     handleProjectField(
                                       'work_activity_status',
                                       updatedStatuses
@@ -1416,10 +1518,10 @@ export default function App() {
                                     'Pending'
                                   }
                                   onChange={(e) =>
-                                    handleProjectField('work_activity_status', {
-                                      ...projectForm.work_activity_status,
-                                      [activity]: e.target.value
-                                    })
+                                    updateActivityStatus(
+                                      activity,
+                                      e.target.value
+                                    )
                                   }
                                 >
                                   <option value="Pending">Pending</option>
@@ -1434,41 +1536,37 @@ export default function App() {
                     )}
 
                     <div className="project-form-grid">
-  <div className="form-group">
-    <label htmlFor="start_date">Start Date</label>
-    <input
-      id="start_date"
-      type="date"
-      value={projectForm.start_date || ''}
-      onChange={(e) => {
-        setProjectForm((previous) => ({
-          ...previous,
-          start_date: e.target.value
-        }))
-      }}
-    />
-  </div>
+                      <div className="form-group">
+                        <label htmlFor="start_date">Start Date</label>
+                        <input
+                          id="start_date"
+                          type="date"
+                          value={projectForm.start_date || ''}
+                          onChange={(e) =>
+                            handleProjectField('start_date', e.target.value)
+                          }
+                        />
+                      </div>
 
-  <div className="form-group">
-    <label htmlFor="due_date">Deadline</label>
-    <input
-      id="due_date"
-      type="date"
-      value={projectForm.due_date || ''}
-      onChange={(e) => {
-        setProjectForm((previous) => ({
-          ...previous,
-          due_date: e.target.value
-        }))
-      }}
-    />
-  </div>
-</div>
+                      <div className="form-group">
+                        <label htmlFor="due_date">Deadline</label>
+                        <input
+                          id="due_date"
+                          type="date"
+                          value={projectForm.due_date || ''}
+                          onChange={(e) =>
+                            handleProjectField('due_date', e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
 
                     <label>Project status</label>
                     <select
-                      value={projectForm.status}
-                      onChange={(e) => handleProjectField('status', e.target.value)}
+                      value={calculatedFormStatus}
+                      onChange={(e) =>
+                        handleProjectField('status', e.target.value)
+                      }
                     >
                       {projectStatuses.map((status) => (
                         <option key={status} value={status}>
@@ -1477,16 +1575,30 @@ export default function App() {
                       ))}
                     </select>
 
+                    {formHasActivities && (
+                      <p className="form-hint">
+                        Project status is calculated from activity statuses.
+                        You can still place the project On Hold.
+                      </p>
+                    )}
+
                     <label>Progress (%)</label>
                     <input
                       type="number"
                       min="0"
                       max="100"
-                      value={projectForm.progress}
+                      value={calculatedFormProgress}
+                      readOnly={formHasActivities}
                       onChange={(e) =>
                         handleProjectField('progress', e.target.value)
                       }
                     />
+
+                    {formHasActivities && (
+                      <p className="form-hint">
+                        Progress is automatically calculated from completed activities.
+                      </p>
+                    )}
 
                     <div className="project-form-buttons">
                       <button
@@ -1631,13 +1743,13 @@ export default function App() {
 
                             {project.description && <p>{project.description}</p>}
 
-                            <p>Status: {project.status || 'Not Started'}</p>
+                            <p>Status: {project.status}</p>
                             <p>
                               Start: {project.start_date || 'Not set'}
                               {' · '}
                               Deadline: {project.due_date || 'Not set'}
                             </p>
-                            <p>Progress: {project.progress ?? 0}%</p>
+                            <p>Progress: {project.progress}%</p>
 
                             <div className="project-progress-track">
                               <div
@@ -1645,7 +1757,7 @@ export default function App() {
                                 style={{
                                   width: `${Math.min(
                                     100,
-                                    Math.max(0, Number(project.progress) || 0)
+                                    Math.max(0, project.progress)
                                   )}%`
                                 }}
                               />
@@ -1654,6 +1766,7 @@ export default function App() {
                             {project.work_activities?.length > 0 && (
                               <div className="saved-activities">
                                 <strong>Work Activities</strong>
+
                                 {project.work_activities.map((activity) => (
                                   <p key={activity}>
                                     {activity} — {
@@ -1662,6 +1775,17 @@ export default function App() {
                                     }
                                   </p>
                                 ))}
+
+                                <p>
+                                  <strong>
+                                    Completed: {
+                                      project.work_activities.filter(
+                                        (activity) =>
+                                          project.work_activity_status?.[activity] === 'Completed'
+                                      ).length
+                                    } / {project.work_activities.length}
+                                  </strong>
+                                </p>
                               </div>
                             )}
                           </div>
@@ -1669,7 +1793,7 @@ export default function App() {
                           <div className="project-item-actions">
                             <button
                               className="logout-button"
-                              onClick={() => startEditingProject(project)}
+                              onClick={() => startEditingProject(projects.find((item) => item.id === project.id))}
                             >
                               ✏️ Edit
                             </button>
@@ -1898,7 +2022,7 @@ export default function App() {
                         'BUILDSPHERE FLEX - WORKSPACE REPORT',
                         `Workspace: ${workspaceName}`,
                         `Profession: ${displayProfession}`,
-                        ...projects.map((project) =>
+                        ...effectiveProjects.map((project) =>
                           `${project.name} | ${project.status} | ${project.progress}%`
                         ),
                         `Selected widgets: ${widgets.join(', ')}`
@@ -2137,3 +2261,4 @@ export default function App() {
     </main>
   )
 }
+
