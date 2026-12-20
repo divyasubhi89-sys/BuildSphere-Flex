@@ -162,6 +162,9 @@ export default function App() {
   const [wallLength, setWallLength] = useState('')
 const [wallHeight, setWallHeight] = useState('')
 const [brickResult, setBrickResult] = useState(null)
+const [steelDiameter, setSteelDiameter] = useState('')
+const [steelLength, setSteelLength] = useState('')
+const [steelResult, setSteelResult] = useState(null)
   const [taskForm, setTaskForm] = useState(emptyTaskForm)
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [savingTask, setSavingTask] = useState(false)
@@ -642,6 +645,24 @@ function calculateBrickQuantity() {
   setBrickResult(
     `${quantity} bricks (including 10% wastage)`
   )
+}
+function calculateSteelWeight() {
+  const diameter = Number(steelDiameter)
+  const length = Number(steelLength)
+
+  if (
+    !steelDiameter ||
+    !steelLength ||
+    diameter <= 0 ||
+    length <= 0
+  ) {
+    setSteelResult('Please enter valid measurements.')
+    return
+  }
+
+  const weight = (diameter * diameter / 162) * length
+
+  setSteelResult(`${weight.toFixed(2)} kg`)
 }
 
   async function updateProject(event) {
@@ -1854,6 +1875,44 @@ function calculateBrickQuantity() {
 <p>
   Note: Uses an assumed brick size of 190 × 90 mm,
   10 mm mortar joints and 10% wastage. This is an estimate.
+</p>
+<hr />
+
+<h2>Steel Weight Calculator</h2>
+
+<p>Calculate the approximate weight of a reinforcement steel bar.</p>
+
+<label>Steel Diameter (mm)</label>
+<input
+  type="number"
+  min="0"
+  step="any"
+  value={steelDiameter}
+  onChange={(e) => setSteelDiameter(e.target.value)}
+  placeholder="Example: 12"
+/>
+
+<label>Steel Bar Length (metres)</label>
+<input
+  type="number"
+  min="0"
+  step="any"
+  value={steelLength}
+  onChange={(e) => setSteelLength(e.target.value)}
+  placeholder="Example: 12"
+/>
+
+<button onClick={calculateSteelWeight}>
+  Calculate Steel Weight
+</button>
+
+{steelResult !== null && (
+  <h3>Estimated Steel Weight: {steelResult}</h3>
+)}
+
+<p>
+  Note: Uses the approximate formula D² / 162 × Length.
+  This is a theoretical estimate, not a structural design check.
 </p>
                 </div>
               )}
