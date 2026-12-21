@@ -169,6 +169,7 @@ const [materialConcreteVolume, setMaterialConcreteVolume] = useState('')
 const [materialMixRatio, setMaterialMixRatio] = useState('1:2:4')
 const [materialResult, setMaterialResult] = useState(null)
 const [calculationHistory, setCalculationHistory] = useState([])
+const [editingCalculationId, setEditingCalculationId] = useState(null)
   const [taskForm, setTaskForm] = useState(emptyTaskForm)
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [savingTask, setSavingTask] = useState(false)
@@ -639,21 +640,43 @@ async function saveCalculation(type, result, details = '', inputs = {}) {
     inputs: inputs
   })
 
-  const { error } = await supabase
-    .from('saved_calculations')
-    .insert({
-      user_id: user.id,
-      calculation_type: type,
-      result: String(result),
-      details: savedDetails
-    })
+  const calculationData = {
+    user_id: user.id,
+    calculation_type: type,
+    result: String(result),
+    details: savedDetails
+  }
+
+  let error
+
+  if (editingCalculationId) {
+    const response = await supabase
+      .from('saved_calculations')
+      .update(calculationData)
+      .eq('id', editingCalculationId)
+      .eq('user_id', user.id)
+
+    error = response.error
+  } else {
+    const response = await supabase
+      .from('saved_calculations')
+      .insert(calculationData)
+
+    error = response.error
+  }
 
   if (error) {
     setMessage(error.message)
     return
   }
 
-  setMessage('Calculation saved successfully!')
+  setMessage(
+    editingCalculationId
+      ? 'Calculation updated successfully!'
+      : 'Calculation saved successfully!'
+  )
+
+  setEditingCalculationId(null)
   loadCalculationHistory(user.id)
 }
 async function loadCalculationHistory(userId) {
@@ -744,7 +767,8 @@ function reuseCalculation(item) {
 }
 function editCalculation(item) {
   reuseCalculation(item)
-  setMessage('Edit the input values and calculate again. Save the updated calculation when ready.')
+  setEditingCalculationId(item.id)
+  setMessage('Edit the input values and click Save Calculation to update this record.')
 }
 function calculateBrickQuantity() {
   const length = Number(wallLength)
