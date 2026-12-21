@@ -673,4 +673,53 @@ button {
   margin: 6px 0 12px;
   line-height: 1.5;
 }
+.calculation-dashboard {
+  margin: 25px 0;
+  padding: 22px;
+  background: var(--card-bg, #ffffff);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.calculation-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.stat-card {
+  padding: 18px;
+  border-radius: 12px;
+  background: #eef2ff;
+}
+
+.stat-card h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.stat-card p {
+  font-size: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.usage-item {
+  margin: 15px 0;
+}
+
+.usage-bar {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.usage-fill {
+  height: 100%;
+  background: #6366f1;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
 

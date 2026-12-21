@@ -2232,7 +2232,51 @@ function calculateConcreteMaterials() {
   Actual quantities depend on the approved mix design.
 </p>
 <hr />
+<div className="calculation-dashboard">
+  <h2>📊 Calculation Overview</h2>
 
+  <div className="calculation-stats">
+    <div className="stat-card">
+      <h3>Total Calculations</h3>
+      <p>{calculationHistory.length}</p>
+    </div>
+
+    <div className="stat-card">
+      <h3>Most Used Calculator</h3>
+      <p>
+        {calculationHistory.length === 0
+          ? 'No data'
+          : Object.entries(
+              calculationHistory.reduce((counts, item) => {
+                counts[item.type] = (counts[item.type] || 0) + 1
+                return counts
+              }, {})
+            ).sort((a, b) => b[1] - a[1])[0][0]}
+      </p>
+    </div>
+  </div>
+
+  <h3>Calculator Usage Summary</h3>
+
+  {Object.entries(
+    calculationHistory.reduce((counts, item) => {
+      counts[item.type] = (counts[item.type] || 0) + 1
+      return counts
+    }, {})
+  ).map(([type, count]) => (
+    <div key={type} className="usage-item">
+      <p>{type}: {count}</p>
+      <div className="usage-bar">
+        <div
+          className="usage-fill"
+          style={{
+            width: `${(count / calculationHistory.length) * 100}%`
+          }}
+        />
+      </div>
+    </div>
+  ))}
+</div>
 <h2>Saved Calculation History</h2>
 <button
   className="primary-button"
