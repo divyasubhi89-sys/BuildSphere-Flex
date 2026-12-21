@@ -170,6 +170,7 @@ const [materialMixRatio, setMaterialMixRatio] = useState('1:2:4')
 const [materialResult, setMaterialResult] = useState(null)
 const [calculationHistory, setCalculationHistory] = useState([])
 const [editingCalculationId, setEditingCalculationId] = useState(null)
+const [calculationSearch, setCalculationSearch] = useState('')
   const [taskForm, setTaskForm] = useState(emptyTaskForm)
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [savingTask, setSavingTask] = useState(false)
@@ -1209,6 +1210,18 @@ function calculateConcreteMaterials() {
       progress: getProjectProgress(project),
       status: getProjectStatus(project)
     }))
+    const filteredCalculationHistory = calculationHistory.filter((item) => {
+  const query = calculationSearch.trim().toLowerCase()
+
+  if (!query) return true
+
+  return (
+    (item.type || '').toLowerCase().includes(query) ||
+    String(item.result || '').toLowerCase().includes(query) ||
+    (item.details || '').toLowerCase().includes(query) ||
+    (item.date || '').toLowerCase().includes(query)
+  )
+})
 
     const filteredProjects = effectiveProjects
       .filter((project) => {
@@ -2093,7 +2106,7 @@ function calculateConcreteMaterials() {
 
 <p>
   Note: Uses an assumed brick size of 190 × 90 mm,
-  10 mm mortar joints and 10%<h2>Concrete Volume Calculator</h2> wastage. This is an estimate.
+  10 mm mortar joints and 10% wastage. This is an estimate.
 </p>
 <hr />
 
@@ -2222,7 +2235,15 @@ function calculateConcreteMaterials() {
 
 <h2>Saved Calculation History</h2>
 
-<p>View and manage your previous engineering calculations.</p>
+<p>View, search and manage your previous engineering calculations.</p>
+
+<input
+  type="search"
+  value={calculationSearch}
+  onChange={(e) => setCalculationSearch(e.target.value)}
+  placeholder="Search by calculator type, result or details..."
+/>
+
 {editingCalculationId && (
   <button onClick={cancelEdit}>
     Cancel Edit
@@ -2231,9 +2252,11 @@ function calculateConcreteMaterials() {
 
 {calculationHistory.length === 0 ? (
   <p>No saved calculations yet.</p>
+) : filteredCalculationHistory.length === 0 ? (
+  <p>No calculations match your search.</p>
 ) : (
   <div className="calculation-history">
-    {calculationHistory.map((item) => (
+    {filteredCalculationHistory.map((item) => (
       <div key={item.id} className="history-item">
         <h3>{item.type}</h3>
 
@@ -2244,24 +2267,22 @@ function calculateConcreteMaterials() {
         <p><strong>Date:</strong> {item.date}</p>
 
         <div className="history-actions">
-  <button onClick={() => reuseCalculation(item)}>
-    Reuse
-  </button>
+          <button onClick={() => reuseCalculation(item)}>
+            Reuse
+          </button>
 
-  <button onClick={() => editCalculation(item)}>
-    Edit
-  </button>
+          <button onClick={() => editCalculation(item)}>
+            Edit
+          </button>
 
-  <button onClick={() => deleteCalculation(item.id)}>
-    Delete
-  </button>
-</div>
+          <button onClick={() => deleteCalculation(item.id)}>
+            Delete
+          </button>
+        </div>
       </div>
     ))}
   </div>
 )}
-                </div>
-              )}
 
               {activeQuickAction === 'Quick Calculator' && (
                 <div>
