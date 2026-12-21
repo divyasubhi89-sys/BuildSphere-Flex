@@ -2234,6 +2234,43 @@ function calculateConcreteMaterials() {
 <hr />
 
 <h2>Saved Calculation History</h2>
+<button
+  className="primary-button"
+  disabled={calculationHistory.length === 0}
+  onClick={() => {
+    const headers = ['Calculator Type', 'Result', 'Details', 'Date']
+
+    const rows = filteredCalculationHistory.map((item) => [
+      item.type,
+      item.result,
+      item.details,
+      item.date
+    ])
+
+    const csvContent = [headers, ...rows]
+      .map((row) =>
+        row.map((value) =>
+          `"${String(value ?? '').replace(/"/g, '""')}"`
+        ).join(',')
+      )
+      .join('\n')
+
+    const blob = new Blob(['\uFEFF' + csvContent], {
+      type: 'text/csv;charset=utf-8;'
+    })
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = 'BuildSphere-Calculation-History.csv'
+    link.click()
+
+    URL.revokeObjectURL(url)
+  }}
+>
+  📥 Export Calculation History
+</button>
 
 <p>View, search and manage your previous engineering calculations.</p>
 
