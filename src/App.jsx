@@ -626,7 +626,7 @@ const [calculationHistory, setCalculationHistory] = useState([])
 
   setConcreteResult(`${volume.toFixed(3)} m³`)
 }
-async function saveCalculation(type, result, details = '') {
+async function saveCalculation(type, result, details = '', inputs = {}) {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
@@ -634,13 +634,18 @@ async function saveCalculation(type, result, details = '') {
     return
   }
 
+  const savedDetails = JSON.stringify({
+    description: details,
+    inputs: inputs
+  })
+
   const { error } = await supabase
     .from('saved_calculations')
     .insert({
       user_id: user.id,
       calculation_type: type,
       result: String(result),
-      details: details
+      details: savedDetails
     })
 
   if (error) {
@@ -681,7 +686,9 @@ async function loadCalculationHistory(userId) {
     type: item.calculation_type,
     result: item.result,
     details: savedDetails.description || '',
-    inputs: savedDetails.inputs || {},
+    inputs: typeof item.details === 'string'
+  ? (JSON.parse(item.details || '{}').inputs || {})
+  : (item.details?.inputs || {}),
     date: new Date(item.created_at).toLocaleString()
   }
 })
