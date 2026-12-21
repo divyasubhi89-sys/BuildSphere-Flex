@@ -686,9 +686,7 @@ async function loadCalculationHistory(userId) {
     type: item.calculation_type,
     result: item.result,
     details: savedDetails.description || '',
-    inputs: typeof item.details === 'string'
-  ? (JSON.parse(item.details || '{}').inputs || {})
-  : (item.details?.inputs || {}),
+    inputs: savedDetails.inputs || {},
     date: new Date(item.created_at).toLocaleString()
   }
 })
@@ -743,6 +741,10 @@ function reuseCalculation(item) {
   }
 
   setMessage('Previous inputs restored. Click Calculate to calculate again.')
+}
+function editCalculation(item) {
+  reuseCalculation(item)
+  setMessage('Edit the input values and calculate again. Save the updated calculation when ready.')
 }
 function calculateBrickQuantity() {
   const length = Number(wallLength)
@@ -2210,6 +2212,10 @@ function calculateConcreteMaterials() {
         <div className="history-actions">
   <button onClick={() => reuseCalculation(item)}>
     Reuse
+  </button>
+
+  <button onClick={() => editCalculation(item)}>
+    Edit
   </button>
 
   <button onClick={() => deleteCalculation(item.id)}>
