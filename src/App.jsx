@@ -733,6 +733,7 @@ async function deleteCalculation(id) {
   setMessage('Calculation deleted successfully!')
 }
 function reuseCalculation(item) {
+  setEditingCalculationId(null)
   if (!item.inputs || Object.keys(item.inputs).length === 0) {
     setMessage('This older calculation has no saved input values.')
     return
@@ -768,7 +769,7 @@ function reuseCalculation(item) {
 function editCalculation(item) {
   reuseCalculation(item)
   setEditingCalculationId(item.id)
-  setMessage('Edit the input values and click Save Calculation to update this record.')
+  setMessage('Edit the input values and click Update Calculation to update this record.')
 }
 function calculateBrickQuantity() {
   const length = Number(wallLength)
@@ -2027,7 +2028,7 @@ function calculateConcreteMaterials() {
     )
   }
 >
-  Save Calculation
+  {editingCalculationId ? 'Update Calculation' : 'Save Calculation'}
 </button>
     )}
   </div>
@@ -2080,8 +2081,8 @@ function calculateConcreteMaterials() {
 )
         }
       >
-        Save Calculation
-      </button>
+  {editingCalculationId ? 'Update Calculation' : 'Save Calculation'}
+</button>
     )}
   </div>
 )}
@@ -2138,8 +2139,8 @@ function calculateConcreteMaterials() {
 )
         }
       >
-        Save Calculation
-      </button>
+  {editingCalculationId ? 'Update Calculation' : 'Save Calculation'}
+</button>
     )}
   </div>
 )}
@@ -2202,7 +2203,7 @@ function calculateConcreteMaterials() {
     )
   }
 >
-  Save Calculation
+  {editingCalculationId ? 'Update Calculation' : 'Save Calculation'}
 </button>
 </div>
   )
