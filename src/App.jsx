@@ -2283,6 +2283,8 @@ function calculateConcreteMaterials() {
     ))}
   </div>
 )}
+              </div>
+            )}
 
               {activeQuickAction === 'Quick Calculator' && (
                 <div>
@@ -2383,11 +2385,11 @@ function calculateConcreteMaterials() {
                       .filter((item) =>
                         item.name.toLowerCase().includes(searchQuery.toLowerCase())
                       )
-                      .map((item, index) => (
-                        <p key={`${item.type}-${index}`}>
-                          {item.type}: {item.name}
-                        </p>
-                      ))}
+                       .map((item, index) => (
+                          <p key={`${item.type}-${index}`}>
+                            {item.type}: {item.name}
+                          </p>
+                        ))}
                   </div>
                 </div>
               )}
