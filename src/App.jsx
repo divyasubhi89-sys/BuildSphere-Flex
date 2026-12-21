@@ -771,6 +771,10 @@ function editCalculation(item) {
   setEditingCalculationId(item.id)
   setMessage('Edit the input values and click Update Calculation to update this record.')
 }
+function cancelEdit() {
+  setEditingCalculationId(null)
+  setMessage('Edit cancelled. Original calculation remains unchanged.')
+}
 function calculateBrickQuantity() {
   const length = Number(wallLength)
   const height = Number(wallHeight)
@@ -2219,6 +2223,11 @@ function calculateConcreteMaterials() {
 <h2>Saved Calculation History</h2>
 
 <p>View and manage your previous engineering calculations.</p>
+{editingCalculationId && (
+  <button onClick={cancelEdit}>
+    Cancel Edit
+  </button>
+)}
 
 {calculationHistory.length === 0 ? (
   <p>No saved calculations yet.</p>
