@@ -2745,14 +2745,19 @@ function calculateEngineering() {
   accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
   style={{ display: 'none' }}
   onChange={(event) => {
-    const file = event.target.files?.[0]
+  const file = event.target.files?.[0]
 
-    if (file) {
-      setSelectedFile(file)
-      setError('')
-      setMessage(`File detected: ${file.name}`)
-    }
-  }}
+  setMessage(
+    file
+      ? `ANDROID FILE RECEIVED: ${file.name}`
+      : 'ANDROID FILE INPUT CHANGED: NO FILE'
+  )
+
+  if (file) {
+    setSelectedFile(file)
+    setError('')
+  }
+}}
 />
 
 <button
@@ -2762,6 +2767,9 @@ function calculateEngineering() {
 >
   📁 Choose Document
 </button>
+<p style={{ color: 'blue', fontWeight: 'bold' }}>
+  {message || 'Waiting for file selection...'}
+</p>
 
 {selectedFile && (
   <p>
