@@ -2742,19 +2742,24 @@ function calculateEngineering() {
   type="file"
   accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
   onChange={(e) => {
-    const file = e.currentTarget.files?.[0]
+    const file = e.currentTarget.files?.item(0)
 
     if (file) {
       setSelectedFile(file)
       setError('')
-      setMessage(`Selected: ${file.name}`)
+      setMessage(`File detected: ${file.name}`)
+    } else {
+      setMessage('Chrome returned no selected file.')
     }
   }}
-  onCancel={() => {
-    setMessage('No document selected.')
+  onInput={(e) => {
+    const file = e.currentTarget.files?.item(0)
+
+    if (file) {
+      setSelectedFile(file)
+    }
   }}
 />
-
       {selectedFile && (
         <p>
           Selected: {selectedFile.name}
