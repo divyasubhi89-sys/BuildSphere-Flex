@@ -2738,12 +2738,22 @@ function calculateEngineering() {
       <label>Select Document</label>
 
       <input
-        id="engineering-document-input"
-        type="file"
-        onChange={(e) =>
-          setSelectedFile(e.target.files?.[0] || null)
-        }
-      />
+  id="engineering-document-input"
+  type="file"
+  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+  onChange={(e) => {
+    const file = e.currentTarget.files?.[0]
+
+    if (file) {
+      setSelectedFile(file)
+      setError('')
+      setMessage(`Selected: ${file.name}`)
+    }
+  }}
+  onCancel={() => {
+    setMessage('No document selected.')
+  }}
+/>
 
       {selectedFile && (
         <p>
