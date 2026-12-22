@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import jsPDF from 'jspdf'
 import { supabase } from './supabase'
 import './App.css'
 
@@ -171,6 +172,7 @@ const [materialResult, setMaterialResult] = useState(null)
 const [calculationHistory, setCalculationHistory] = useState([])
 const [editingCalculationId, setEditingCalculationId] = useState(null)
 const [calculationSearch, setCalculationSearch] = useState('')
+const [reportProjectName, setReportProjectName] = useState('')
   const [taskForm, setTaskForm] = useState(emptyTaskForm)
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [savingTask, setSavingTask] = useState(false)
@@ -775,6 +777,78 @@ function editCalculation(item) {
 function cancelEdit() {
   setEditingCalculationId(null)
   setMessage('Edit cancelled. Original calculation remains unchanged.')
+}
+function generateCalculationReport() {
+  const doc = new jsPDF()
+  const reportCalculations = calculationHistory.filter((item) => {
+    const search = calculationSearch.toLowerCase()
+
+    return (
+      item.type.toLowerCase().includes(search) ||
+      String(item.result).toLowerCase().includes(search) ||
+      String(item.details).toLowerCase().includes(search)
+    )
+  })
+
+  if (reportCalculations.length === 0) {
+    setMessage('No calculations available to generate a report.')
+    return
+  }
+
+  let y = 20
+
+  doc.setFontSize(20)
+  doc.text('BuildSphere Flex', 15, y)
+
+  y += 12
+  doc.setFontSize(16)
+  doc.text('Engineering Calculation Report', 15, y)
+
+  y += 12
+  doc.setFontSize(11)
+  doc.text(`Project: ${reportProjectName.trim() || 'General Report'}`, 15, y)
+
+  y += 8
+  doc.text(`Generated: ${new Date().toLocaleString()}`, 15, y)
+
+  y += 12
+
+  reportCalculations.forEach((item, index) => {
+    const details = [
+      `Calculator: ${item.type}`,
+      `Result: ${item.result}`,
+      `Details: ${item.details || 'Not available'}`,
+      `Inputs: ${JSON.stringify(item.inputs || {})}`,
+      `Saved Date: ${item.date}`
+    ]
+
+    const lines = details.flatMap((detail) =>
+      doc.splitTextToSize(detail, 175)
+    )
+
+    const requiredHeight = lines.length * 7 + 12
+
+    if (y + requiredHeight > 275) {
+      doc.addPage()
+      y = 20
+    }
+
+    doc.setFontSize(12)
+    doc.text(`Calculation ${index + 1}`, 15, y)
+    y += 8
+
+    doc.setFontSize(10)
+
+    lines.forEach((line) => {
+      doc.text(line, 15, y)
+      y += 7
+    })
+
+    y += 8
+  })
+
+  doc.save('BuildSphere-Engineering-Report.pdf')
+  setMessage('Engineering report generated successfully!')
 }
 function calculateBrickQuantity() {
   const length = Number(wallLength)
@@ -2301,6 +2375,26 @@ function calculateEngineering() {
   ))}
 </div>
 <h2>Saved Calculation History</h2>
+<div className="report-generator">
+  <h3>Engineering Calculation Report</h3>
+
+  <label>Project Name</label>
+  <input
+    type="text"
+    value={reportProjectName}
+    onChange={(e) => setReportProjectName(e.target.value)}
+    placeholder="Enter project name"
+  />
+
+  <button
+    type="button"
+    className="primary-button"
+    onClick={generateCalculationReport}
+    disabled={calculationHistory.length === 0}
+  >
+    📄 Generate PDF Report
+  </button>
+</div>
 <button
   className="primary-button"
   disabled={calculationHistory.length === 0}
