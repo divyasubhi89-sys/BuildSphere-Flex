@@ -1118,60 +1118,83 @@ function calculateConcreteMaterials() {
     setEngineeringResult(null)
   }
 
-  function calculateEngineering() {
-    const n = (field) => Number(engineeringInputs[field])
-
-    if (engineeringTool === 'concrete') {
-      const { length, width, depth } = engineeringInputs
-
-      if (!length || !width || !depth || n('length') <= 0 || n('width') <= 0 || n('depth') <= 0) {
-        setEngineeringResult('Enter valid length, width and depth values.')
-        return
-      }
-
-      const volume = n('length') * n('width') * n('depth')
-      setEngineeringResult(
-        `Concrete volume: ${volume.toFixed(3)} m³`
-      )
-    }
-
-    if (engineeringTool === 'bricks') {
-      const { wallLength, wallHeight, brickLength, brickHeight } = engineeringInputs
-
-      if (
-        !wallLength || !wallHeight || !brickLength || !brickHeight ||
-        n('wallLength') <= 0 || n('wallHeight') <= 0 ||
-        n('brickLength') <= 0 || n('brickHeight') <= 0
-      ) {
-        setEngineeringResult('Enter valid wall and brick dimensions.')
-        return
-      }
-
-      const wallArea = n('wallLength') * n('wallHeight')
-      const brickArea = n('brickLength') * n('brickHeight')
-      const quantity = Math.ceil((wallArea / brickArea) * 1.1)
-
-      setEngineeringResult(
-        `Estimated bricks: ${quantity.toLocaleString('en-IN')} bricks (including 10% allowance).`
-      )
-    }
-
-    if (engineeringTool === 'steel') {
-      const { diameter, steelLength } = engineeringInputs
-
-      if (!diameter || !steelLength || n('diameter') <= 0 || n('steelLength') <= 0) {
-        setEngineeringResult('Enter a valid bar diameter and length.')
-        return
-      }
-
-      const weightPerMetre = (n('diameter') ** 2) / 162
-      const totalWeight = weightPerMetre * n('steelLength')
-
-      setEngineeringResult(
-        `Estimated steel weight: ${totalWeight.toFixed(2)} kg`
-      )
-    }
+  
+function calculateEngineering() {
+  const fields = {
+    concrete: ['length', 'width', 'depth'],
+    bricks: ['wallLength', 'wallHeight', 'brickLength', 'brickHeight'],
+    steel: ['diameter', 'steelLength']
   }
+
+  const requiredFields = fields[engineeringTool]
+
+  if (!requiredFields) {
+    setEngineeringResult('Please select a valid calculator.')
+    return
+  }
+
+  const values = requiredFields.map((field) =>
+    Number(engineeringInputs[field])
+  )
+
+  if (
+    requiredFields.some((field) => engineeringInputs[field].trim() === '') ||
+    values.some((value) => !Number.isFinite(value) || value <= 0)
+  ) {
+    setEngineeringResult(
+      'Please enter valid positive numbers in all fields.'
+    )
+    return
+  }
+
+  if (engineeringTool === 'concrete') {
+    const [length, width, depth] = values
+    const volume = length * width * depth
+
+    if (!Number.isFinite(volume)) {
+      setEngineeringResult('Measurements are too large. Please check your values.')
+      return
+    }
+
+    setEngineeringResult(
+      `Concrete volume: ${volume.toFixed(3)} m³`
+    )
+  }
+
+  if (engineeringTool === 'bricks') {
+    const [wallLength, wallHeight, brickLength, brickHeight] = values
+
+    const wallArea = wallLength * wallHeight
+    const brickArea = brickLength * brickHeight
+    const quantity = Math.ceil((wallArea / brickArea) * 1.1)
+
+    if (!Number.isSafeInteger(quantity)) {
+      setEngineeringResult('Measurements are too large. Please check your values.')
+      return
+    }
+
+    setEngineeringResult(
+      `Estimated bricks: ${quantity.toLocaleString('en-IN')} bricks (including 10% allowance).`
+    )
+  }
+
+  if (engineeringTool === 'steel') {
+    const [diameter, steelLength] = values
+
+    const weightPerMetre = (diameter ** 2) / 162
+    const totalWeight = weightPerMetre * steelLength
+
+    if (!Number.isFinite(totalWeight)) {
+      setEngineeringResult('Measurements are too large. Please check your values.')
+      return
+    }
+
+    setEngineeringResult(
+      `Estimated steel weight: ${totalWeight.toFixed(2)} kg`
+    )
+  }
+}
+
 
   async function handleLogout() {
     clearMessages()
