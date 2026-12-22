@@ -2739,34 +2739,20 @@ function calculateEngineering() {
       <label>Select Document</label>
 
 <input
-  ref={fileInputRef}
   id="engineering-document-input"
   type="file"
-  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
-  style={{ display: 'none' }}
+  accept="*/*"
   onChange={(event) => {
-  const file = event.target.files?.[0]
+    const file = event.currentTarget.files?.[0]
 
-  setMessage(
-    file
-      ? `ANDROID FILE RECEIVED: ${file.name}`
-      : 'ANDROID FILE INPUT CHANGED: NO FILE'
-  )
-
-  if (file) {
-    setSelectedFile(file)
-    setError('')
-  }
-}}
+    if (file) {
+      setSelectedFile(file)
+      setError('')
+      setMessage(`ANDROID FILE RECEIVED: ${file.name}`)
+    }
+  }}
 />
 
-<button
-  type="button"
-  className="primary-button"
-  onClick={() => fileInputRef.current?.click()}
->
-  📁 Choose Document
-</button>
 <p style={{ color: 'blue', fontWeight: 'bold' }}>
   {message || 'Waiting for file selection...'}
 </p>
