@@ -186,6 +186,12 @@ const [reportProjectName, setReportProjectName] = useState('')
   const [savingProject, setSavingProject] = useState(false)
 
   const [selectedFile, setSelectedFile] = useState(null)
+const [documents, setDocuments] = useState([])
+const [documentProjectId, setDocumentProjectId] = useState('general')
+const [documentSearch, setDocumentSearch] = useState('')
+const [loadingDocuments, setLoadingDocuments] = useState(false)
+const [uploadingDocument, setUploadingDocument] = useState(false)
+const [documentPreview, setDocumentPreview] = useState(null)
   const [calcA, setCalcA] = useState('')
   const [calcB, setCalcB] = useState('')
   const [calcOperator, setCalcOperator] = useState('+')
@@ -351,6 +357,12 @@ const [reportProjectName, setReportProjectName] = useState('')
       } else {
         setTasks(tasksResult.data || [])
       }
+      await loadDocuments(
+  session.user.id,
+  projectsResult.data || []
+)
+
+if (!active) return
 
       if (active) {
         setLoadingProjects(false)
@@ -370,6 +382,179 @@ const [reportProjectName, setReportProjectName] = useState('')
     setMessage('')
     setError('')
   }
+  async function loadDocuments(userId, userProjects = projects) {
+  if (!userId) return
+
+  setLoadingDocuments(true)
+
+  try {
+    const folders = [
+      { id: 'general', name: 'General Documents' },
+      ...userProjects.map((project) => ({
+        id: project.id,
+        name: project.name
+      }))
+    ]
+
+    const results = await Promise.all(
+      folders.map(async (folder) => {
+        const folderPath = `${userId}/${folder.id}`
+
+        const { data, error } = await supabase.storage
+          .from('engineering-documents')
+          .list(folderPath, {
+            limit: 100,
+            sortBy: {
+              column: 'created_at',
+              order: 'desc'
+            }
+          })
+
+        if (error) {
+          throw error
+        }
+
+        return (data || [])
+          .filter((file) => file.id)
+          .map((file) => ({
+            ...file,
+            path: `${folderPath}/${file.name}`,
+            projectName: folder.name
+          }))
+      })
+    )
+
+    setDocuments(results.flat())
+  } catch (err) {
+    setError('Could not load documents: ' + err.message)
+  } finally {
+    setLoadingDocuments(false)
+  }
+}
+
+async function uploadDocument() {
+  if (!session?.user) {
+    setError('Please log in first.')
+    return
+  }
+
+  if (!selectedFile) {
+    setError('Please select a document.')
+    return
+  }
+
+  if (selectedFile.size > 20 * 1024 * 1024) {
+    setError('File size must not exceed 20 MB.')
+    return
+  }
+
+  clearMessages()
+  setUploadingDocument(true)
+
+  try {
+    const safeName = selectedFile.name.replace(
+      /[^a-zA-Z0-9._-]/g,
+      '_'
+    )
+
+    const filePath =
+      `${session.user.id}/${documentProjectId}/${Date.now()}-${safeName}`
+
+    const { error } = await supabase.storage
+      .from('engineering-documents')
+      .upload(filePath, selectedFile, {
+        upsert: false,
+        contentType: selectedFile.type || 'application/octet-stream'
+      })
+
+    if (error) throw error
+
+    setSelectedFile(null)
+
+    const fileInput = document.getElementById('engineering-document-input')
+    if (fileInput) fileInput.value = ''
+
+    await loadDocuments(
+      session.user.id,
+      projects
+    )
+
+    setMessage('Document uploaded successfully!')
+  } catch (err) {
+    setError('Document upload failed: ' + err.message)
+  } finally {
+    setUploadingDocument(false)
+  }
+}
+
+async function previewDocument(document) {
+  clearMessages()
+
+  const { data, error } = await supabase.storage
+    .from('engineering-documents')
+    .createSignedUrl(document.path, 300)
+
+  if (error) {
+    setError('Could not preview document: ' + error.message)
+    return
+  }
+
+  setDocumentPreview({
+    name: document.name,
+    url: data.signedUrl
+  })
+}
+
+async function downloadDocument(document) {
+  clearMessages()
+
+  const { data, error } = await supabase.storage
+    .from('engineering-documents')
+    .createSignedUrl(document.path, 300, {
+      download: document.name
+    })
+
+  if (error) {
+    setError('Could not download document: ' + error.message)
+    return
+  }
+
+  const link = window.document.createElement('a')
+  link.href = data.signedUrl
+  link.download = document.name
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  link.click()
+}
+
+async function deleteDocument(document) {
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${document.name}"?`
+  )
+
+  if (!confirmed) return
+
+  clearMessages()
+
+  const { error } = await supabase.storage
+    .from('engineering-documents')
+    .remove([document.path])
+
+  if (error) {
+    setError('Could not delete document: ' + error.message)
+    return
+  }
+
+  setDocuments((previous) =>
+    previous.filter((item) => item.path !== document.path)
+  )
+
+  if (documentPreview?.name === document.name) {
+    setDocumentPreview(null)
+  }
+
+  setMessage('Document deleted successfully!')
+}
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -472,10 +657,14 @@ const [reportProjectName, setReportProjectName] = useState('')
   }
 
   function openModule(title) {
-    if (title === 'My Projects' || title === 'Engineering Tools') {
-      openQuickAction(title)
-      return
-    }
+  if (
+    title === 'My Projects' ||
+    title === 'Engineering Tools' ||
+    title === 'Documents'
+  ) {
+    openQuickAction(title)
+    return
+  }
 
     setRecentItems((previous) =>
       [title, ...previous.filter((item) => item !== title)].slice(0, 5)
@@ -2517,19 +2706,171 @@ function calculateEngineering() {
                 </div>
               )}
 
-              {activeQuickAction === 'Upload Document' && (
-                <div>
-                  <label>Select a document</label>
-                  <input
-                    type="file"
-                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  />
-                  {selectedFile && <p>Selected: {selectedFile.name}</p>}
-                  <p>
-                    File selection is ready. Cloud upload will be connected to Supabase Storage in a later stage.
-                  </p>
-                </div>
-              )}
+              {(activeQuickAction === 'Upload Document' ||
+  activeQuickAction === 'Documents') && (
+  <div className="document-management">
+
+    <h3>📁 Engineering Document Management</h3>
+
+    <p>
+      Upload, organize, preview and manage your engineering documents.
+    </p>
+
+    <div className="document-upload-section">
+
+      <h4>Upload New Document</h4>
+
+      <label>Select Project</label>
+
+      <select
+        value={documentProjectId}
+        onChange={(e) => setDocumentProjectId(e.target.value)}
+      >
+        <option value="general">General Documents</option>
+
+        {projects.map((project) => (
+          <option key={project.id} value={project.id}>
+            {project.name}
+          </option>
+        ))}
+      </select>
+
+      <label>Select Document</label>
+
+      <input
+        id="engineering-document-input"
+        type="file"
+        onChange={(e) =>
+          setSelectedFile(e.target.files?.[0] || null)
+        }
+      />
+
+      {selectedFile && (
+        <p>
+          Selected: {selectedFile.name}
+          <br />
+          Size: {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+        </p>
+      )}
+
+      <button
+        type="button"
+        className="primary-button"
+        onClick={uploadDocument}
+        disabled={!selectedFile || uploadingDocument}
+      >
+        {uploadingDocument ? 'Uploading...' : '📤 Upload Document'}
+      </button>
+
+      <p className="form-hint">
+        Maximum file size: 20 MB.
+        Files are stored privately in Supabase Storage.
+      </p>
+
+    </div>
+
+    <hr />
+
+    <h3>📄 Uploaded Documents ({documents.length})</h3>
+
+    <input
+      type="search"
+      value={documentSearch}
+      onChange={(e) => setDocumentSearch(e.target.value)}
+      placeholder="Search documents..."
+    />
+
+    {loadingDocuments ? (
+      <p>Loading documents...</p>
+    ) : documents.filter((item) =>
+      item.name.toLowerCase().includes(documentSearch.toLowerCase()) ||
+      item.projectName.toLowerCase().includes(documentSearch.toLowerCase())
+    ).length === 0 ? (
+      <p>No documents found.</p>
+    ) : (
+      documents
+        .filter((item) =>
+          item.name.toLowerCase().includes(documentSearch.toLowerCase()) ||
+          item.projectName.toLowerCase().includes(documentSearch.toLowerCase())
+        )
+        .map((document) => (
+          <div className="document-item" key={document.path}>
+
+            <div className="document-details">
+
+              <strong>📄 {document.name}</strong>
+
+              <p>
+                Project: {document.projectName}
+              </p>
+
+              <p>
+                Uploaded: {
+                  document.created_at
+                    ? new Date(document.created_at).toLocaleString()
+                    : 'Date unavailable'
+                }
+              </p>
+
+            </div>
+
+            <div className="document-actions">
+
+              <button
+                type="button"
+                onClick={() => previewDocument(document)}
+              >
+                👁 Preview
+              </button>
+
+              <button
+                type="button"
+                onClick={() => downloadDocument(document)}
+              >
+                📥 Download
+              </button>
+
+              <button
+                type="button"
+                onClick={() => deleteDocument(document)}
+              >
+                🗑 Delete
+              </button>
+
+            </div>
+
+          </div>
+        ))
+    )}
+
+    {documentPreview && (
+      <div className="document-preview">
+
+        <div className="quick-action-heading">
+          <h3>{documentPreview.name}</h3>
+
+          <button
+            type="button"
+            className="logout-button"
+            onClick={() => setDocumentPreview(null)}
+          >
+            ✕ Close Preview
+          </button>
+        </div>
+
+        <iframe
+          src={documentPreview.url}
+          title="Document Preview"
+          width="100%"
+          height="500"
+          style={{ border: '1px solid #ddd', borderRadius: '8px' }}
+        />
+
+      </div>
+    )}
+
+  </div>
+)}
 
               {activeQuickAction === 'Generate Report' && (
                 <div>
