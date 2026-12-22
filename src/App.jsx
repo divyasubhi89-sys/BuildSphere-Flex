@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import jsPDF from 'jspdf'
 import { supabase } from './supabase'
 import './App.css'
@@ -136,6 +136,7 @@ function getProjectStatus(project) {
 }
 
 export default function App() {
+  const fileInputRef = useRef(null)
   const [mode, setMode] = useState('login')
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -2737,18 +2738,14 @@ function calculateEngineering() {
 
       <label>Select Document</label>
 
-      <input
+<input
+  ref={fileInputRef}
   id="engineering-document-input"
   type="file"
   accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+  style={{ display: 'none' }}
   onChange={(event) => {
     const file = event.target.files?.[0]
-
-    alert(
-      file
-        ? `File selected: ${file.name}`
-        : 'No file was returned by Chrome.'
-    )
 
     if (file) {
       setSelectedFile(file)
@@ -2757,13 +2754,22 @@ function calculateEngineering() {
     }
   }}
 />
-      {selectedFile && (
-        <p>
-          Selected: {selectedFile.name}
-          <br />
-          Size: {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-        </p>
-      )}
+
+<button
+  type="button"
+  className="primary-button"
+  onClick={() => fileInputRef.current?.click()}
+>
+  📁 Choose Document
+</button>
+
+{selectedFile && (
+  <p>
+    Selected: {selectedFile.name}
+    <br />
+    Size: {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+  </p>
+)}
 
       <button
         type="button"
