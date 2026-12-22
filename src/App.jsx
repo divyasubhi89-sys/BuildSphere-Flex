@@ -2741,22 +2741,19 @@ function calculateEngineering() {
   id="engineering-document-input"
   type="file"
   accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
-  onChange={(e) => {
-    const file = e.currentTarget.files?.item(0)
+  onChange={(event) => {
+    const file = event.target.files?.[0]
+
+    alert(
+      file
+        ? `File selected: ${file.name}`
+        : 'No file was returned by Chrome.'
+    )
 
     if (file) {
       setSelectedFile(file)
       setError('')
       setMessage(`File detected: ${file.name}`)
-    } else {
-      setMessage('Chrome returned no selected file.')
-    }
-  }}
-  onInput={(e) => {
-    const file = e.currentTarget.files?.item(0)
-
-    if (file) {
-      setSelectedFile(file)
     }
   }}
 />
