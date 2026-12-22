@@ -831,3 +831,32 @@ button {
     height: 350px;
   }
 }
+/* Mobile Document Upload Fix */
+#engineering-document-input {
+  display: block !important;
+  width: 100% !important;
+  min-height: 52px;
+  margin: 12px 0;
+  padding: 12px;
+  opacity: 1 !important;
+  visibility: visible !important;
+  position: relative;
+  z-index: 10;
+  pointer-events: auto !important;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#engineering-document-input::file-selector-button {
+  min-height: 42px;
+  padding: 8px 14px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  #engineering-document-input {
+    font-size: 16px;
+    min-height: 58px;
+  }
+}
