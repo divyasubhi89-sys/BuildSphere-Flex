@@ -2737,39 +2737,34 @@ function calculateEngineering() {
       </select>
 
     
-<button
-  type="button"
-  className="primary-button"
-  onClick={() => {
-  alert('Choose Document button clicked')
-  fileInputRef.current?.click()
-}}
->
-  📁 Choose Document
-</button>
+<label htmlFor="engineering-document-input">
+  Select a document
+</label>
 
 <input
   ref={fileInputRef}
   id="engineering-document-input"
   name="engineeringDocument"
   type="file"
-  accept="*/*"
+  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
   style={{
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    opacity: 0,
-    overflow: 'hidden'
+    display: 'block',
+    width: '100%',
+    minHeight: '55px',
+    padding: '12px',
+    fontSize: '16px',
+    margin: '12px 0',
+    opacity: 1,
+    pointerEvents: 'auto'
   }}
   onChange={(event) => {
     const file = event.target.files?.[0]
 
-alert(
-  'Files detected: ' +
-  (event.target.files?.length ?? 0)
-)
-
-    if (!file) return
+    if (!file) {
+      setSelectedFile(null)
+      setMessage('No file selected.')
+      return
+    }
 
     if (file.size > 20 * 1024 * 1024) {
       setSelectedFile(null)
@@ -2782,7 +2777,6 @@ alert(
     setMessage(`File selected successfully: ${file.name}`)
   }}
 />
-
 {selectedFile ? (
   <div className="alert success">
     <p>Selected: {selectedFile.name}</p>
