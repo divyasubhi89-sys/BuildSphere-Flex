@@ -2741,8 +2741,9 @@ function calculateEngineering() {
   type="button"
   className="primary-button"
   onClick={() => {
-    fileInputRef.current?.click()
-  }}
+  alert('Choose Document button clicked')
+  fileInputRef.current?.click()
+}}
 >
   📁 Choose Document
 </button>
