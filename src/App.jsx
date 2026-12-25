@@ -216,6 +216,7 @@ const [documentPreview, setDocumentPreview] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [debugStatus, setDebugStatus] = useState('App started')
   const [submitting, setSubmitting] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -242,12 +243,20 @@ const [documentPreview, setDocumentPreview] = useState(null)
 
   useEffect(() => {
     let mounted = true
+    console.log('BUILDS PHERE APP INITIALIZED')
 
     async function initialize() {
+      const initCount =
+  Number(sessionStorage.getItem('bsf-init-count') || '0') + 1
+
+sessionStorage.setItem('bsf-init-count', String(initCount))
+setDebugStatus(`App initialized: ${initCount}`)
+      console.log('BUILDS PHERE APP INITIALIZED')
       const { data, error } = await supabase.auth.getSession()
       if (!mounted) return
       if (error) setError(error.message)
       setSession(data?.session ?? null)
+    setDebugStatus('Session loaded')
       setLoading(false)
     }
 
@@ -256,6 +265,7 @@ const [documentPreview, setDocumentPreview] = useState(null)
     const {
       data: { subscription }
     } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      console.log('AUTH EVENT:', _event, newSession?.user?.id)
       if (mounted) setSession(newSession)
     })
 
@@ -1478,8 +1488,13 @@ function calculateEngineering() {
   }
 
   if (loading) {
-    return <div className="loading-screen">Loading BuildSphere Flex...</div>
-  }
+  return (
+    <div className="loading-screen">
+      <h3>Loading BuildSphere Flex...</h3>
+      <p>Diagnostic: {debugStatus}</p>
+    </div>
+  )
+}
 
   if (session) {
     const displayName =
@@ -1775,6 +1790,9 @@ function calculateEngineering() {
         </header>
 
         <main className="dashboard-content">
+          <p style={{ fontSize: '12px', color: 'red' }}>
+  Debug status: {debugStatus}
+</p>
           <section className="welcome-card">
             <p className="eyebrow">YOUR ENGINEERING WORKSPACE</p>
             <h1>Welcome, {displayName}! 👋</h1>
