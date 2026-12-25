@@ -153,7 +153,13 @@ export default function App() {
   const [editMode, setEditMode] = useState(false)
 
   const [recentItems, setRecentItems] = useState([])
-  const [activeQuickAction, setActiveQuickAction] = useState('')
+  const [activeQuickAction, setActiveQuickAction] = useState(() => {
+    try {
+      return sessionStorage.getItem('bsf-active-quick-action') || ''
+    } catch {
+      return ''
+    }
+  })
 
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
@@ -243,20 +249,24 @@ const [documentPreview, setDocumentPreview] = useState(null)
 
   useEffect(() => {
     let mounted = true
-    console.log('BUILDS PHERE APP INITIALIZED')
+    let initCount = 0
+
+    try {
+      initCount = Number(sessionStorage.getItem('bsf-init-count') || '0') + 1
+      sessionStorage.setItem('bsf-init-count', String(initCount))
+    } catch (storageError) {
+      console.warn('Could not access sessionStorage:', storageError)
+      initCount = 1
+    }
+
+    setDebugStatus(`App initialized: ${initCount}`)
 
     async function initialize() {
-      const initCount =
-  Number(sessionStorage.getItem('bsf-init-count') || '0') + 1
-
-sessionStorage.setItem('bsf-init-count', String(initCount))
-setDebugStatus(`App initialized: ${initCount}`)
-      console.log('BUILDS PHERE APP INITIALIZED')
       const { data, error } = await supabase.auth.getSession()
       if (!mounted) return
       if (error) setError(error.message)
       setSession(data?.session ?? null)
-    setDebugStatus('Session loaded')
+      setDebugStatus(`Session loaded · App initialized: ${initCount}`)
       setLoading(false)
     }
 
@@ -274,6 +284,48 @@ setDebugStatus(`App initialized: ${initCount}`)
       subscription.unsubscribe()
     }
   }, [])
+
+  // Keep the open workspace action after a browser process restart.
+  useEffect(() => {
+    try {
+      if (activeQuickAction) {
+        sessionStorage.setItem('bsf-active-quick-action', activeQuickAction)
+      } else {
+        sessionStorage.removeItem('bsf-active-quick-action')
+      }
+    } catch (storageError) {
+      console.warn('Could not persist the active workspace action:', storageError)
+    }
+  }, [activeQuickAction])
+
+  // Re-check the native file input when Android Chrome returns from its picker.
+  useEffect(() => {
+    let focusCheckTimer
+
+    const checkForSelectedFile = () => {
+      window.clearTimeout(focusCheckTimer)
+      focusCheckTimer = window.setTimeout(() => {
+        const file = fileInputRef.current?.files?.[0]
+        if (file) {
+          setSelectedFile(file)
+          setError('')
+          setMessage(`File selected successfully: ${file.name}`)
+          setDebugStatus(`File picker returned: ${file.name}`)
+        } else if (activeQuickAction === 'Upload Document' || activeQuickAction === 'Documents') {
+          setDebugStatus('Returned from file picker · no file was provided by the browser')
+        }
+      }, 350)
+    }
+
+    window.addEventListener('focus', checkForSelectedFile)
+    document.addEventListener('visibilitychange', checkForSelectedFile)
+
+    return () => {
+      window.clearTimeout(focusCheckTimer)
+      window.removeEventListener('focus', checkForSelectedFile)
+      document.removeEventListener('visibilitychange', checkForSelectedFile)
+    }
+  }, [activeQuickAction])
 
   useEffect(() => {
     if (!session?.user) {
@@ -441,6 +493,23 @@ if (!active) return
   } finally {
     setLoadingDocuments(false)
   }
+}
+
+function handleDocumentFileChange(event) {
+  const input = event.currentTarget
+  const file = input.files?.[0]
+
+  if (!file) {
+    setSelectedFile(null)
+    setMessage('')
+    setDebugStatus('File picker returned · no file selected')
+    return
+  }
+
+  setSelectedFile(file)
+  setError('')
+  setMessage(`File selected successfully: ${file.name}`)
+  setDebugStatus(`File selected: ${file.name}`)
 }
 
 async function uploadDocument() {
@@ -1479,6 +1548,8 @@ function calculateEngineering() {
     } else {
       setSession(null)
       setProfile(null)
+      setActiveQuickAction('')
+      setSelectedFile(null)
       setProjects([])
       setTasks([])
       setPassword('')
@@ -2765,6 +2836,7 @@ function calculateEngineering() {
   name="engineeringDocument"
   type="file"
   accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+  onChange={handleDocumentFileChange}
   style={{
     display: 'block',
     width: '100%',
@@ -2775,29 +2847,6 @@ function calculateEngineering() {
     opacity: 1,
     pointerEvents: 'auto'
   }}
-onInput={(event) => {
-  const file = event.currentTarget.files?.[0]
-
-  console.log('FILE INPUT EVENT:', file)
-
-  if (file) {
-    setSelectedFile(file)
-    setError('')
-    setMessage(`File selected successfully: ${file.name}`)
-  }
-}}
-
-onChange={(event) => {
-  const file = event.currentTarget.files?.[0]
-
-  console.log('FILE CHANGE EVENT:', file)
-
-  if (file) {
-    setSelectedFile(file)
-    setError('')
-    setMessage(`File selected successfully: ${file.name}`)
-  }
-}}
 />
 {selectedFile ? (
   <div className="alert success">
