@@ -2755,6 +2755,8 @@ function calculateEngineering() {
     margin: '12px 0'
   }}
   onChange={(event) => {
+    console.log('FILE INPUT CHANGED:', event.target.files);
+alert('File input event received');
     const input = event.target
     const file = input.files && input.files.length > 0
       ? input.files[0]
