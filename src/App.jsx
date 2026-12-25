@@ -155,7 +155,7 @@ export default function App() {
   const [recentItems, setRecentItems] = useState([])
   const [activeQuickAction, setActiveQuickAction] = useState(() => {
     try {
-      return sessionStorage.getItem('bsf-active-quick-action') || ''
+      return sessionStorage.getItem('bsf-active-quick-action') || localStorage.getItem('bsf-active-quick-action') || ''
     } catch {
       return ''
     }
@@ -290,8 +290,10 @@ const [documentPreview, setDocumentPreview] = useState(null)
     try {
       if (activeQuickAction) {
         sessionStorage.setItem('bsf-active-quick-action', activeQuickAction)
+        localStorage.setItem('bsf-active-quick-action', activeQuickAction)
       } else {
         sessionStorage.removeItem('bsf-active-quick-action')
+        localStorage.removeItem('bsf-active-quick-action')
       }
     } catch (storageError) {
       console.warn('Could not persist the active workspace action:', storageError)
@@ -753,6 +755,12 @@ async function deleteDocument(document) {
   }
 
   function openQuickAction(action) {
+    try {
+      sessionStorage.setItem('bsf-active-quick-action', action)
+      localStorage.setItem('bsf-active-quick-action', action)
+    } catch (storageError) {
+      console.warn('Could not save the active workspace action:', storageError)
+    }
     setActiveQuickAction(action)
     setCalcResult(null)
     setEngineeringResult(null)
@@ -1970,6 +1978,12 @@ function calculateEngineering() {
                   className="logout-button"
                   onClick={() => {
                     setActiveQuickAction('')
+                    try {
+                      sessionStorage.removeItem('bsf-active-quick-action')
+                      localStorage.removeItem('bsf-active-quick-action')
+                    } catch (storageError) {
+                      console.warn('Could not clear the active workspace action:', storageError)
+                    }
                     cancelProjectEdit()
                   }}
                 >
