@@ -2764,6 +2764,11 @@ function calculateEngineering() {
   onChange={(event) => {
     const file = event.target.files?.[0]
 
+alert(
+  'Files detected: ' +
+  (event.target.files?.length ?? 0)
+)
+
     if (!file) return
 
     if (file.size > 20 * 1024 * 1024) {
