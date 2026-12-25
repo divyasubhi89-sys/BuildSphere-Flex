@@ -2736,35 +2736,58 @@ function calculateEngineering() {
         ))}
       </select>
 
-      <label>Select Document</label>
+    
+<label htmlFor="engineering-document-input">
+  Select Document
+</label>
 
 <input
   id="engineering-document-input"
+  name="engineeringDocument"
   type="file"
-  accept="*/*"
+  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+  style={{
+    display: 'block',
+    width: '100%',
+    minHeight: '55px',
+    padding: '12px',
+    fontSize: '16px',
+    margin: '12px 0'
+  }}
   onChange={(event) => {
-    const file = event.currentTarget.files?.[0]
+    const input = event.target
+    const file = input.files && input.files.length > 0
+      ? input.files[0]
+      : null
 
-    if (file) {
-      setSelectedFile(file)
-      setError('')
-      setMessage(`ANDROID FILE RECEIVED: ${file.name}`)
+    if (!file) {
+      setSelectedFile(null)
+      setMessage('No file selected. Please try again.')
+      return
     }
+
+    if (file.size > 20 * 1024 * 1024) {
+      setSelectedFile(null)
+      setError('File size must not exceed 20 MB.')
+      return
+    }
+
+    setSelectedFile(file)
+    setError('')
+    setMessage(`File selected successfully: ${file.name}`)
   }}
 />
 
-<p style={{ color: 'blue', fontWeight: 'bold' }}>
-  {message || 'Waiting for file selection...'}
-</p>
-
-{selectedFile && (
-  <p>
-    Selected: {selectedFile.name}
-    <br />
-    Size: {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-  </p>
+{selectedFile ? (
+  <div className="alert success">
+    <p>Selected: {selectedFile.name}</p>
+    <p>
+      Size: {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+    </p>
+  </div>
+) : (
+  <p>Waiting for file selection...</p>
 )}
-
       <button
         type="button"
         className="primary-button"
