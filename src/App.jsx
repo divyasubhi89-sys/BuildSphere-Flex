@@ -2757,25 +2757,29 @@ function calculateEngineering() {
     opacity: 1,
     pointerEvents: 'auto'
   }}
-  onChange={(event) => {
-    const file = event.target.files?.[0]
+onInput={(event) => {
+  const file = event.currentTarget.files?.[0]
 
-    if (!file) {
-      setSelectedFile(null)
-      setMessage('No file selected.')
-      return
-    }
+  console.log('FILE INPUT EVENT:', file)
 
-    if (file.size > 20 * 1024 * 1024) {
-      setSelectedFile(null)
-      setError('File size must not exceed 20 MB.')
-      return
-    }
-
+  if (file) {
     setSelectedFile(file)
     setError('')
     setMessage(`File selected successfully: ${file.name}`)
-  }}
+  }
+}}
+
+onChange={(event) => {
+  const file = event.currentTarget.files?.[0]
+
+  console.log('FILE CHANGE EVENT:', file)
+
+  if (file) {
+    setSelectedFile(file)
+    setError('')
+    setMessage(`File selected successfully: ${file.name}`)
+  }
+}}
 />
 {selectedFile ? (
   <div className="alert success">
