@@ -246,6 +246,7 @@ const [documentPreview, setDocumentPreview] = useState(null)
         progress: calculatedFormProgress
       })
     : projectForm.status
+    console.log('BUILDSPhERE PAGE SCRIPT STARTED', Date.now())
 
   useEffect(() => {
     let mounted = true
@@ -501,17 +502,20 @@ function handleDocumentFileChange(event) {
   const input = event.currentTarget
   const file = input.files?.[0]
 
-  if (!file) {
-    setSelectedFile(null)
-    setMessage('')
-    setDebugStatus('File picker returned · no file selected')
-    return
-  }
+  console.log('FILE INPUT CHANGE EVENT FIRED')
+  console.log('SELECTED FILE:', file)
+
+  setDebugStatus(
+    file
+      ? `CHANGE EVENT WORKED: ${file.name}`
+      : 'CHANGE EVENT FIRED BUT NO FILE'
+  )
+
+  if (!file) return
 
   setSelectedFile(file)
   setError('')
   setMessage(`File selected successfully: ${file.name}`)
-  setDebugStatus(`File selected: ${file.name}`)
 }
 
 async function uploadDocument() {
