@@ -2764,7 +2764,7 @@ function calculateEngineering() {
   id="engineering-document-input"
   name="engineeringDocument"
   type="file"
-  accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
   style={{
     display: 'block',
     width: '100%',
