@@ -772,7 +772,7 @@ async function sendAiMessage(prompt = aiInput) {
 
   try {
     const { data, error: functionError } =
-      await supabase.functions.invoke('ai-assistant', {
+      await supabase.functions.invoke('hyper-api', {
         body: {
           messages: updatedMessages.slice(-20)
         }
@@ -3190,6 +3190,7 @@ function calculateEngineering() {
     </p>
   </div>
 )}
+
 
 
               {activeQuickAction === 'Search Everything' && (
