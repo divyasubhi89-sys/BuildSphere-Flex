@@ -226,6 +226,12 @@ const [documentPreview, setDocumentPreview] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [saving, setSaving] = useState(false)
 
+const [aiMessages, setAiMessages] = useState([])
+const [aiInput, setAiInput] = useState('')
+const [aiLoading, setAiLoading] = useState(false)
+const [aiError, setAiError] = useState('')
+
+
   const selectedConstruction = constructionTypes.find(
     (item) => item.name === projectForm.project_type
   )
@@ -741,22 +747,85 @@ async function deleteDocument(document) {
         : [...previous, id]
     )
   }
+ 
+async function sendAiMessage(prompt = aiInput) {
+  const trimmedMessage = prompt.trim()
 
-  function openModule(title) {
+  if (!trimmedMessage || aiLoading) return
+
+  if (!session?.user) {
+    setAiError('Please log in to use BuildSphere AI.')
+    return
+  }
+
+  const userMessage = {
+    role: 'user',
+    content: trimmedMessage
+  }
+
+  const updatedMessages = [...aiMessages, userMessage]
+
+  setAiMessages(updatedMessages)
+  setAiInput('')
+  setAiError('')
+  setAiLoading(true)
+
+  try {
+    const { data, error: functionError } =
+      await supabase.functions.invoke('ai-assistant', {
+        body: {
+          messages: updatedMessages.slice(-20)
+        }
+      })
+
+    if (functionError) {
+      throw new Error(functionError.message)
+    }
+
+    if (data?.error) {
+      throw new Error(data.error)
+    }
+
+    if (!data?.answer) {
+      throw new Error('The AI did not return an answer.')
+    }
+
+    setAiMessages((previous) => [
+      ...previous,
+      {
+        role: 'assistant',
+        content: data.answer
+      }
+    ])
+  } catch (err) {
+    setAiError(err.message || 'Could not connect to BuildSphere AI.')
+  } finally {
+    setAiLoading(false)
+  }
+}
+ 
+function openModule(title) {
   if (
     title === 'My Projects' ||
     title === 'Engineering Tools' ||
-    title === 'Documents'
+    title === 'Documents' ||
+    title === 'AI Assistant'
   ) {
     openQuickAction(title)
-    return
-  }
 
     setRecentItems((previous) =>
       [title, ...previous.filter((item) => item !== title)].slice(0, 5)
     )
-    setMessage(`${title} will be developed in the next module stage.`)
+
+    return
   }
+
+  setRecentItems((previous) =>
+    [title, ...previous.filter((item) => item !== title)].slice(0, 5)
+  )
+
+  setMessage(`${title} will be developed in the next module stage.`)
+}
 
   function openQuickAction(action) {
     try {
@@ -3029,6 +3098,99 @@ function calculateEngineering() {
                   </button>
                 </div>
               )}
+
+{activeQuickAction === 'AI Assistant' && (
+  <div className="ai-assistant-panel">
+    <h2>🤖 BuildSphere AI</h2>
+    <p>Your engineering and construction assistant.</p>
+
+    <div className="ai-suggestions">
+      <p><strong>Try asking:</strong></p>
+
+      {[
+        'Explain how to calculate concrete volume.',
+        'What materials are needed for house construction?',
+        'Explain the difference between one-way and two-way slabs.',
+        'How can I prepare a construction project report?'
+      ].map((prompt) => (
+        <button
+          key={prompt}
+          type="button"
+          disabled={aiLoading}
+          onClick={() => sendAiMessage(prompt)}
+        >
+          {prompt}
+        </button>
+      ))}
+    </div>
+
+    <div className="ai-chat-messages">
+      {aiMessages.length === 0 && (
+        <p>Welcome! Ask me any engineering or construction question.</p>
+      )}
+
+      {aiMessages.map((item, index) => (
+        <div
+          key={index}
+          className={`ai-message ${item.role}`}
+        >
+          <strong>
+            {item.role === 'user' ? 'You' : 'BuildSphere AI'}
+          </strong>
+          <p>{item.content}</p>
+        </div>
+      ))}
+
+      {aiLoading && (
+        <p className="ai-loading">BuildSphere AI is thinking...</p>
+      )}
+    </div>
+
+    {aiError && (
+      <p className="error-message">{aiError}</p>
+    )}
+
+    <form
+      className="ai-chat-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        sendAiMessage()
+      }}
+    >
+      <textarea
+        value={aiInput}
+        onChange={(event) => setAiInput(event.target.value)}
+        placeholder="Ask your engineering question..."
+        rows={3}
+        disabled={aiLoading}
+      />
+
+      <button
+        type="submit"
+        disabled={aiLoading || !aiInput.trim()}
+      >
+        {aiLoading ? 'Please wait...' : 'Send Message'}
+      </button>
+    </form>
+
+    <button
+      type="button"
+      onClick={() => {
+        setAiMessages([])
+        setAiError('')
+        setAiInput('')
+      }}
+    >
+      Clear Chat
+    </button>
+
+    <p>
+      AI responses are for guidance and learning.
+      Verify safety-critical engineering decisions with a qualified professional.
+    </p>
+  </div>
+)}
+
 
               {activeQuickAction === 'Search Everything' && (
                 <div>
