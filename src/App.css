@@ -1350,3 +1350,74 @@ textarea:focus-visible {
     width: 100%;
   }
 }
+/* =========================================
+   DESKTOP LEFT SIDEBAR NAVIGATION
+========================================= */
+
+@media (min-width: 701px) {
+  .desktop-workspace-sidebar {
+    position: fixed;
+    left: 0;
+    top: 75px;
+    bottom: 0;
+    width: 245px;
+    padding: 28px 16px;
+    background: var(--card-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow-y: auto;
+    z-index: 10;
+  }
+
+  .sidebar-heading {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    padding: 0 12px;
+    margin-bottom: 12px;
+  }
+
+  .sidebar-link {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    text-align: left;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.2s ease;
+  }
+
+  .sidebar-link:hover {
+    background: var(--soft-bg);
+  }
+
+  .sidebar-link.active {
+    background: #eaf2ff;
+    color: #2164c5;
+  }
+
+  .dashboard-content {
+    max-width: none;
+    margin-left: 245px;
+    width: calc(100% - 245px);
+    padding: 35px 30px 104px;
+  }
+
+  .dark-theme .sidebar-link.active {
+    background: #353d5c;
+    color: #9fc5ff;
+  }
+}
+
+@media (max-width: 700px) {
+  .desktop-workspace-sidebar {
+    display: none;
+  }
+}

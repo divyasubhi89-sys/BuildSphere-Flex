@@ -1941,7 +1941,66 @@ function calculateEngineering() {
           </div>
         </header>
 
-        <main className="dashboard-content">
+<nav className="desktop-workspace-sidebar" aria-label="Main workspace navigation">
+  <p className="sidebar-heading">WORKSPACE</p>
+
+  <button
+    className={!activeQuickAction ? 'sidebar-link active' : 'sidebar-link'}
+    onClick={() => {
+      setActiveQuickAction('')
+      setEditMode(false)
+    }}
+  >
+    🏠 Dashboard
+  </button>
+
+  <button
+    className={activeQuickAction === 'My Projects' ? 'sidebar-link active' : 'sidebar-link'}
+    onClick={() => openQuickAction('My Projects')}
+  >
+    📁 My Projects
+  </button>
+
+  <button
+    className={activeQuickAction === 'Engineering Tools' ? 'sidebar-link active' : 'sidebar-link'}
+    onClick={() => openQuickAction('Engineering Tools')}
+  >
+    🧮 Engineering Tools
+  </button>
+
+  <button
+    className={activeQuickAction === 'Documents' ? 'sidebar-link active' : 'sidebar-link'}
+    onClick={() => openQuickAction('Documents')}
+  >
+    📄 Documents
+  </button>
+
+  <button
+    className={activeQuickAction === 'AI Assistant' ? 'sidebar-link active' : 'sidebar-link'}
+    onClick={() => openQuickAction('AI Assistant')}
+  >
+    🤖 AI Assistant
+  </button>
+
+  <button
+    className={activeQuickAction === 'Generate Report' ? 'sidebar-link active' : 'sidebar-link'}
+    onClick={() => openQuickAction('Generate Report')}
+  >
+    📊 Reports
+  </button>
+
+  <button
+    className="sidebar-link"
+    onClick={() => {
+      setActiveQuickAction('')
+      setEditMode(true)
+    }}
+  >
+    ⚙️ Settings
+  </button>
+</nav>
+
+<main className="dashboard-content">
           {!activeQuickAction && (
             <>
           <section className="welcome-card">
