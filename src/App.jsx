@@ -153,6 +153,7 @@ export default function App() {
   const [editMode, setEditMode] = useState(false)
 
   const [recentItems, setRecentItems] = useState([])
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeQuickAction, setActiveQuickAction] = useState(() => {
     try {
       return sessionStorage.getItem('bsf-active-quick-action') || localStorage.getItem('bsf-active-quick-action') || ''
@@ -1941,7 +1942,11 @@ function calculateEngineering() {
           </div>
         </header>
 
-<nav className="desktop-workspace-sidebar" aria-label="Main workspace navigation">
+<nav
+  className={`desktop-workspace-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
+  aria-label="Main workspace navigation"
+  onClick={() => setMobileMenuOpen(false)}
+>
   <p className="sidebar-heading">WORKSPACE</p>
 
   <button
@@ -3335,9 +3340,17 @@ function calculateEngineering() {
     <main className="auth-page">
       <section className="auth-intro">
         <div className="brand">
-          <span className="brand-icon">B</span>
-          <span>BuildSphere <strong>Flex</strong></span>
-        </div>
+  <button
+    className="mobile-menu-button"
+    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+    aria-label="Toggle navigation menu"
+  >
+    ☰
+  </button>
+
+  <span className="brand-icon">B</span>
+  <span>BuildSphere <strong>Flex</strong></span>
+</div>
 
         <div className="intro-content">
           <p className="eyebrow">ONE WORKSPACE. ENDLESS POSSIBILITIES.</p>

@@ -1421,3 +1421,54 @@ textarea:focus-visible {
     display: none;
   }
 }
+/* MOBILE SIDEBAR MENU */
+
+.mobile-menu-button {
+  display: none;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 25px;
+  cursor: pointer;
+  padding: 5px 10px;
+}
+
+@media (max-width: 700px) {
+  .mobile-menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .desktop-workspace-sidebar {
+    display: none;
+    position: fixed;
+    top: 70px;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    max-width: 85vw;
+    padding: 24px 16px;
+    background: var(--card-bg);
+    border-right: 1px solid var(--border);
+    box-shadow: 5px 0 20px rgba(0, 0, 0, 0.15);
+    flex-direction: column;
+    gap: 9px;
+    overflow-y: auto;
+    z-index: 1000;
+  }
+
+  .desktop-workspace-sidebar.mobile-open {
+    display: flex;
+  }
+
+  .desktop-workspace-sidebar .sidebar-link {
+    min-height: 48px;
+    text-align: left;
+  }
+
+  .dashboard-content {
+    margin-left: 0;
+    width: 100%;
+  }
+}
