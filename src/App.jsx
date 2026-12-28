@@ -1926,9 +1926,18 @@ function calculateEngineering() {
       <div className={`dashboard-page ${theme === 'dark' ? 'dark-theme' : ''}`}>
         <header className="dashboard-header">
           <div className="brand">
-            <span className="brand-icon">B</span>
-            <span>BuildSphere <strong>Flex</strong></span>
-          </div>
+  <button
+    type="button"
+    className="mobile-menu-button"
+    onClick={() => setMobileMenuOpen(prev => !prev)}
+    aria-label="Toggle navigation menu"
+  >
+    ☰
+  </button>
+
+  <span className="brand-icon">B</span>
+  <span>BuildSphere <strong>Flex</strong></span>
+</div>
 
           <div className="header-actions">
             <button
