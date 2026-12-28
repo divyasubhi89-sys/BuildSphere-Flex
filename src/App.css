@@ -106,3 +106,112 @@
     width: 100%;
   }
 }
+/* Separate-page workspace navigation */
+
+.dashboard-content {
+  padding-bottom: 104px;
+}
+
+.quick-action-window {
+  min-height: 55vh;
+  margin-top: 8px;
+  scroll-margin-top: 90px;
+}
+
+.quick-action-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.page-back-button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.quick-page-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.quick-page-grid button {
+  min-height: 76px;
+  padding: 16px;
+  border: 1px solid var(--border-color, rgba(140, 140, 160, 0.25));
+  border-radius: 14px;
+  background: var(--card-background, rgba(120, 120, 150, 0.12));
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-workspace-nav {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .dashboard-content {
+    padding-bottom: 112px;
+  }
+
+  .mobile-workspace-nav {
+    position: fixed;
+    z-index: 1000;
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 6px;
+    border: 1px solid rgba(150, 150, 170, 0.25);
+    border-radius: 18px;
+    background: var(--nav-background, rgba(35, 35, 55, 0.96));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(14px);
+  }
+
+  .mobile-workspace-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 5px 2px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font-size: 19px;
+    cursor: pointer;
+  }
+
+  .mobile-workspace-nav button span {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  .mobile-workspace-nav button.active {
+    background: rgba(45, 115, 220, 0.22);
+    color: #69a7ff;
+  }
+
+  .quick-page-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quick-action-heading {
+    align-items: stretch;
+  }
+
+  .page-back-button {
+    width: 100%;
+  }
+}
