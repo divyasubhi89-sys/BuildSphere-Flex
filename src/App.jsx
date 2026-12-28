@@ -805,26 +805,26 @@ async function sendAiMessage(prompt = aiInput) {
 }
  
 function openModule(title) {
-  if (
-    title === 'My Projects' ||
-    title === 'Engineering Tools' ||
-    title === 'Documents' ||
-    title === 'AI Assistant'
-  ) {
-    openQuickAction(title)
+  const moduleActions = {
+    'My Projects': 'My Projects',
+    'Engineering Tools': 'Engineering Tools',
+    'Documents': 'Documents',
+    'AI Assistant': 'AI Assistant',
+    'Reports': 'Generate Report',
+    'Quick Actions': 'Quick Actions'
+  }
 
-    setRecentItems((previous) =>
-      [title, ...previous.filter((item) => item !== title)].slice(0, 5)
-    )
+  const action = moduleActions[title]
 
+  if (!action) {
+    setMessage(`${title} is coming soon.`)
     return
   }
 
+  openQuickAction(action)
   setRecentItems((previous) =>
     [title, ...previous.filter((item) => item !== title)].slice(0, 5)
   )
-
-  setMessage(`${title} will be developed in the next module stage.`)
 }
 
   function openQuickAction(action) {
@@ -1942,9 +1942,8 @@ function calculateEngineering() {
         </header>
 
         <main className="dashboard-content">
-          <p style={{ fontSize: '12px', color: 'red' }}>
-  Debug status: {debugStatus}
-</p>
+          {!activeQuickAction && (
+            <>
           <section className="welcome-card">
             <p className="eyebrow">YOUR ENGINEERING WORKSPACE</p>
             <h1>Welcome, {displayName}! 👋</h1>
@@ -2043,24 +2042,24 @@ function calculateEngineering() {
             </section>
           )}
 
+            </>
+          )}
+
           {activeQuickAction && (
             <section className="workspace-settings quick-action-window">
               <div className="quick-action-heading">
                 <h2>{activeQuickAction}</h2>
                 <button
-                  className="logout-button"
+                  className="logout-button page-back-button"
                   onClick={() => {
                     setActiveQuickAction('')
-                    try {
-                      sessionStorage.removeItem('bsf-active-quick-action')
-                      localStorage.removeItem('bsf-active-quick-action')
-                    } catch (storageError) {
-                      console.warn('Could not clear the active workspace action:', storageError)
-                    }
-                    cancelProjectEdit()
+                    setEditingProject(null)
+                    setProjectForm(emptyProjectForm)
+                    setDocumentPreview(null)
+                    clearMessages()
                   }}
                 >
-                  ✕ Close
+                  ← Back to Dashboard
                 </button>
               </div>
 
@@ -2850,6 +2849,18 @@ function calculateEngineering() {
               </div>
             )}
 
+              {activeQuickAction === 'Quick Actions' && (
+                <div className="quick-page-grid">
+                  <button onClick={() => openQuickAction('New Project')}>📁 New Project</button>
+                  <button onClick={() => openQuickAction('My Projects')}>📂 My Projects</button>
+                  <button onClick={() => openQuickAction('Add New Task')}>✅ Add New Task</button>
+                  <button onClick={() => openQuickAction('Quick Calculator')}>🧮 Quick Calculator</button>
+                  <button onClick={() => openQuickAction('Upload Document')}>📤 Upload Document</button>
+                  <button onClick={() => openQuickAction('Generate Report')}>📊 Generate Report</button>
+                  <button onClick={() => openQuickAction('Search Everything')}>🔍 Search Everything</button>
+                </div>
+              )}
+
               {activeQuickAction === 'Quick Calculator' && (
                 <div>
                   <label>First number</label>
@@ -3221,7 +3232,7 @@ function calculateEngineering() {
             </section>
           )}
 
-          <section className="recent-panel">
+          {!activeQuickAction && <section className="recent-panel">
             <h2>🕘 Recently Used</h2>
             {recentItems.length === 0 ? (
               <p>No recent items yet. Open a workspace module to see it here.</p>
@@ -3243,12 +3254,20 @@ function calculateEngineering() {
                 ))}
               </div>
             )}
-          </section>
+          </section>}
 
           <footer className="dashboard-footer">
             BuildSphere Flex · Built for every engineering workflow.
           </footer>
         </main>
+
+        <nav className="mobile-workspace-nav" aria-label="Workspace navigation">
+          <button className={!activeQuickAction ? 'active' : ''} onClick={() => setActiveQuickAction('')}>⌂<span>Home</span></button>
+          <button className={activeQuickAction === 'My Projects' ? 'active' : ''} onClick={() => openQuickAction('My Projects')}>📁<span>Projects</span></button>
+          <button className={activeQuickAction === 'Engineering Tools' ? 'active' : ''} onClick={() => openQuickAction('Engineering Tools')}>🧮<span>Tools</span></button>
+          <button className={activeQuickAction === 'Documents' ? 'active' : ''} onClick={() => openQuickAction('Documents')}>📄<span>Files</span></button>
+          <button className={activeQuickAction === 'AI Assistant' ? 'active' : ''} onClick={() => openQuickAction('AI Assistant')}>🤖<span>AI</span></button>
+        </nav>
       </div>
     )
   }
