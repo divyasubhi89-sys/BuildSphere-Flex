@@ -153,6 +153,7 @@ export default function App() {
   const [editMode, setEditMode] = useState(false)
 
   const [recentItems, setRecentItems] = useState([])
+  const [recentProjects, setRecentProjects] = useState([])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeQuickAction, setActiveQuickAction] = useState('')
 
