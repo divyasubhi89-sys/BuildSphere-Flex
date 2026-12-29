@@ -3356,29 +3356,53 @@ function calculateEngineering() {
             </section>
           )}
 
-          {!activeQuickAction && <section className="recent-panel">
-            <h2>🕘 Recently Used</h2>
-            {recentItems.length === 0 ? (
-              <p>No recent items yet. Open a workspace module to see it here.</p>
-            ) : (
-              <div className="quick-buttons">
-                {recentItems.map((item) => (
-                  <button
-                    key={item}
-                    onClick={() => {
-                      if (modules.some((module) => module.title === item)) {
-                        openModule(item)
-                      } else {
-                        openQuickAction(item)
-                      }
-                    }}
-                  >
-                    ↗ {item}
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>}
+          {!activeQuickAction && (
+            <>
+              <section className="recent-panel">
+                <h2>📁 Recent Projects</h2>
+
+                {recentProjects.length === 0 ? (
+                  <p>No recent projects yet. Open a project to see it here.</p>
+                ) : (
+                  <div className="quick-buttons">
+                    {recentProjects.map((project) => (
+                      <button
+                        key={project.id}
+                        onClick={() => openProject(project)}
+                      >
+                        📁 {project.name} · {project.status}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="recent-panel">
+                <h2>🕘 Recently Used</h2>
+
+                {recentItems.length === 0 ? (
+                  <p>No recent items yet. Open a workspace module to see it here.</p>
+                ) : (
+                  <div className="quick-buttons">
+                    {recentItems.map((item) => (
+                      <button
+                        key={item}
+                        onClick={() => {
+                          if (modules.some((module) => module.title === item)) {
+                            openModule(item)
+                          } else {
+                            openQuickAction(item)
+                          }
+                        }}
+                      >
+                        ↗ {item}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
 
           <footer className="dashboard-footer">
             BuildSphere Flex · Built for every engineering workflow.
