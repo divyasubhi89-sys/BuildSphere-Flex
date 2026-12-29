@@ -3283,22 +3283,73 @@ function calculateEngineering() {
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search projects and modules..."
+                    placeholder="Search projects, activities, categories and modules..."
                   />
 
                   <div className="search-results">
                     {[
-                      ...modules.map((item) => ({ name: item.title, type: 'Module' })),
-                      ...projects.map((item) => ({ name: item.name, type: 'Project' }))
+                      ...modules.map((item) => ({
+                        name: item.title,
+                        type: 'Module',
+                        searchableText: item.title
+                      })),
+                      ...projects.map((item) => ({
+                        name: item.name,
+                        type: 'Project',
+                        project: item,
+                        searchableText: [
+                          item.name,
+                          item.description,
+                          item.project_type,
+                          item.work_category,
+                          item.status,
+                          ...(item.work_activities || [])
+                        ].filter(Boolean).join(' ')
+                      }))
                     ]
                       .filter((item) =>
-                        item.name.toLowerCase().includes(searchQuery.toLowerCase())
+                        item.searchableText.toLowerCase().includes(searchQuery.trim().toLowerCase())
                       )
-                       .map((item, index) => (
-                          <p key={`${item.type}-${index}`}>
-                            {item.type}: {item.name}
-                          </p>
-                        ))}
+                      .map((item, index) => (
+                        <button
+                          key={`${item.type}-${item.name}-${index}`}
+                          className="search-result-item"
+                          onClick={() => {
+                            if (item.type === 'Project') {
+                              openQuickAction('My Projects')
+                              setProjectSearch(item.name)
+                            } else {
+                              openModule(item.name)
+                            }
+                            setSearchQuery('')
+                          }}
+                        >
+                          <strong>
+                            {item.type === 'Project' ? '📁' : '📂'} {item.name}
+                          </strong>
+                          <span>
+                            {item.type === 'Project'
+                              ? `${item.project.project_type || 'Project'} · ${item.project.status}`
+                              : 'Open module'}
+                          </span>
+                          <span>Open →</span>
+                        </button>
+                      ))}
+
+                    {searchQuery.trim() &&
+                      ![
+                        ...modules.map((item) => item.title),
+                        ...projects.map((item) => item.name)
+                      ].some((name) => name.toLowerCase().includes(searchQuery.trim().toLowerCase())) &&
+                      !projects.some((item) =>
+                        [
+                          item.description,
+                          item.project_type,
+                          item.work_category,
+                          item.status,
+                          ...(item.work_activities || [])
+                        ].filter(Boolean).join(' ').toLowerCase().includes(searchQuery.trim().toLowerCase())
+                      ) && <p>No matching results found.</p>}
                   </div>
                 </div>
               )}
