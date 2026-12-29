@@ -84,8 +84,11 @@ textarea:focus-visible {
 .auth-page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 55% 45%;
-  background: white;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 24px;
+  padding: 24px;
+  background: #eef2f7;
+  box-sizing: border-box;
 }
 
 .auth-intro {
@@ -95,6 +98,10 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+    border-radius: 22px;
+  box-shadow: 0 8px 30px rgba(20, 40, 80, 0.12);
+  min-height: calc(100vh - 48px);
+  box-sizing: border-box;
 }
 
 .brand {
@@ -165,6 +172,11 @@ textarea:focus-visible {
   justify-content: center;
   align-items: center;
   padding: 45px 8%;
+  background: white;
+  border-radius: 22px;
+  box-shadow: 0 8px 30px rgba(20, 40, 80, 0.10);
+  min-height: calc(100vh - 48px);
+  box-sizing: border-box;
 }
 
 .auth-box {
@@ -995,8 +1007,10 @@ textarea:focus-visible {
 
 @media (max-width: 850px) {
   .auth-page {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: 1fr;
+  padding: 16px;
+  gap: 16px;
+}
 
   .auth-intro {
     min-height: 350px;
