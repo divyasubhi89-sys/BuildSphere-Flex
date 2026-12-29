@@ -141,6 +141,8 @@ export default function App() {
   const [authPage, setAuthPage] = useState('welcome')
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [settingsFullName, setSettingsFullName] = useState('')
+  const [settingsProfession, setSettingsProfession] = useState('')
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -720,6 +722,73 @@ async function deleteDocument(document) {
     }
 
     setSaving(false)
+  }
+
+
+  async function saveSettings() {
+    if (!session?.user) {
+      setError('Please log in to save your settings.')
+      return
+    }
+
+    const trimmedName = settingsFullName.trim()
+
+    if (!trimmedName) {
+      setError('Please enter your full name.')
+      return
+    }
+
+    if (!settingsProfession) {
+      setError('Please select your profession.')
+      return
+    }
+
+    if (!workspaceName.trim()) {
+      setError('Please enter a workspace name.')
+      return
+    }
+
+    setSaving(true)
+    clearMessages()
+
+    try {
+      const { data: updatedProfile, error: profileError } = await supabase
+        .from('profiles')
+        .update({
+          full_name: trimmedName,
+          profession: settingsProfession
+        })
+        .eq('id', session.user.id)
+        .select('full_name, profession')
+        .single()
+
+      if (profileError) throw profileError
+
+      setProfile(updatedProfile)
+      setFullName(updatedProfile.full_name || '')
+      setProfession(updatedProfile.profession || '')
+
+      const updatedWorkspace = {
+        user_id: session.user.id,
+        workspace_name: workspaceName.trim(),
+        theme,
+        widgets,
+        updated_at: new Date().toISOString()
+      }
+
+      const { error: workspaceError } = await supabase
+        .from('workspace_settings')
+        .upsert(updatedWorkspace, { onConflict: 'user_id' })
+
+      if (workspaceError) throw workspaceError
+
+      setWorkspaceName(updatedWorkspace.workspace_name)
+      setMessage('Profile and workspace settings saved successfully.')
+    } catch (err) {
+      setError('Could not save settings: ' + (err.message || 'Please try again.'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   function toggleWidget(id) {
@@ -3166,6 +3235,95 @@ function calculateEngineering() {
                   </button>
                 </div>
               )}
+
+{activeQuickAction === 'Settings' && (
+  <div className="settings-page">
+    <div className="settings-page-header">
+      <h2>⚙️ Settings</h2>
+      <p>Manage your personal profile and workspace preferences.</p>
+    </div>
+
+    <section className="settings-section">
+      <h3>Profile Information</h3>
+
+      <label htmlFor="settings-full-name">Full Name</label>
+      <input
+        id="settings-full-name"
+        type="text"
+        value={settingsFullName}
+        onChange={(event) => setSettingsFullName(event.target.value)}
+        placeholder="Enter your full name"
+        autoComplete="name"
+      />
+
+      <label htmlFor="settings-profession">Profession</label>
+      <select
+        id="settings-profession"
+        value={settingsProfession}
+        onChange={(event) => setSettingsProfession(event.target.value)}
+      >
+        <option value="">Select your profession</option>
+        {professions.map((item) => (
+          <option key={item} value={item}>{item}</option>
+        ))}
+      </select>
+    </section>
+
+    <section className="settings-section">
+      <h3>Workspace Preferences</h3>
+
+      <label htmlFor="settings-workspace-name">Workspace Name</label>
+      <input
+        id="settings-workspace-name"
+        type="text"
+        value={workspaceName}
+        onChange={(event) => setWorkspaceName(event.target.value)}
+        placeholder="Enter workspace name"
+      />
+
+      <label htmlFor="settings-theme">Appearance</label>
+      <select
+        id="settings-theme"
+        value={theme}
+        onChange={(event) => setTheme(event.target.value)}
+      >
+        <option value="light">Light Mode</option>
+        <option value="dark">Dark Mode</option>
+      </select>
+    </section>
+
+    <section className="settings-section">
+      <h3>Dashboard Widgets</h3>
+      <p>Choose which widgets are enabled in your workspace.</p>
+
+      <div className="settings-widget-list">
+        {defaultWidgets.map((widget) => (
+          <label className="settings-widget-option" key={widget}>
+            <input
+              type="checkbox"
+              checked={widgets.includes(widget)}
+              onChange={() => toggleWidget(widget)}
+            />
+            <span>
+              {widget.replaceAll('_', ' ').replace(/\b\w/g, (letter) =>
+                letter.toUpperCase()
+              )}
+            </span>
+          </label>
+        ))}
+      </div>
+    </section>
+
+    <button
+      type="button"
+      className="primary-button"
+      onClick={saveSettings}
+      disabled={saving}
+    >
+      {saving ? 'Saving Settings...' : 'Save Settings'}
+    </button>
+  </div>
+)}
 
 {activeQuickAction === 'AI Assistant' && (
   <div className="ai-assistant-panel">
