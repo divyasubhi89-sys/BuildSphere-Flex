@@ -806,26 +806,26 @@ async function sendAiMessage(prompt = aiInput) {
 }
  
 function openModule(title) {
-  const moduleActions = {
-    'My Projects': 'My Projects',
-    'Engineering Tools': 'Engineering Tools',
-    'Documents': 'Documents',
-    'AI Assistant': 'AI Assistant',
-    'Reports': 'Generate Report',
-    'Quick Actions': 'Quick Actions'
-  }
+  if (
+    title === 'My Projects' ||
+    title === 'Engineering Tools' ||
+    title === 'Documents' ||
+    title === 'AI Assistant'
+  ) {
+    openQuickAction(title)
 
-  const action = moduleActions[title]
+    setRecentItems((previous) =>
+      [title, ...previous.filter((item) => item !== title)].slice(0, 5)
+    )
 
-  if (!action) {
-    setMessage(`${title} is coming soon.`)
     return
   }
 
-  openQuickAction(action)
   setRecentItems((previous) =>
     [title, ...previous.filter((item) => item !== title)].slice(0, 5)
   )
+
+  setMessage(`${title} will be developed in the next module stage.`)
 }
 
   function openQuickAction(action) {
@@ -1926,18 +1926,9 @@ function calculateEngineering() {
       <div className={`dashboard-page ${theme === 'dark' ? 'dark-theme' : ''}`}>
         <header className="dashboard-header">
           <div className="brand">
-  <button
-    type="button"
-    className="mobile-menu-button"
-    onClick={() => setMobileMenuOpen(prev => !prev)}
-    aria-label="Toggle navigation menu"
-  >
-    ☰
-  </button>
-
-  <span className="brand-icon">B</span>
-  <span>BuildSphere <strong>Flex</strong></span>
-</div>
+            <span className="brand-icon">B</span>
+            <span>BuildSphere <strong>Flex</strong></span>
+          </div>
 
           <div className="header-actions">
             <button
@@ -1951,72 +1942,10 @@ function calculateEngineering() {
           </div>
         </header>
 
-<nav
-  className={`desktop-workspace-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
-  aria-label="Main workspace navigation"
-  onClick={() => setMobileMenuOpen(false)}
->
-  <p className="sidebar-heading">WORKSPACE</p>
-
-  <button
-    className={!activeQuickAction ? 'sidebar-link active' : 'sidebar-link'}
-    onClick={() => {
-      setActiveQuickAction('')
-      setEditMode(false)
-    }}
-  >
-    🏠 Dashboard
-  </button>
-
-  <button
-    className={activeQuickAction === 'My Projects' ? 'sidebar-link active' : 'sidebar-link'}
-    onClick={() => openQuickAction('My Projects')}
-  >
-    📁 My Projects
-  </button>
-
-  <button
-    className={activeQuickAction === 'Engineering Tools' ? 'sidebar-link active' : 'sidebar-link'}
-    onClick={() => openQuickAction('Engineering Tools')}
-  >
-    🧮 Engineering Tools
-  </button>
-
-  <button
-    className={activeQuickAction === 'Documents' ? 'sidebar-link active' : 'sidebar-link'}
-    onClick={() => openQuickAction('Documents')}
-  >
-    📄 Documents
-  </button>
-
-  <button
-    className={activeQuickAction === 'AI Assistant' ? 'sidebar-link active' : 'sidebar-link'}
-    onClick={() => openQuickAction('AI Assistant')}
-  >
-    🤖 AI Assistant
-  </button>
-
-  <button
-    className={activeQuickAction === 'Generate Report' ? 'sidebar-link active' : 'sidebar-link'}
-    onClick={() => openQuickAction('Generate Report')}
-  >
-    📊 Reports
-  </button>
-
-  <button
-    className="sidebar-link"
-    onClick={() => {
-      setActiveQuickAction('')
-      setEditMode(true)
-    }}
-  >
-    ⚙️ Settings
-  </button>
-</nav>
-
-<main className="dashboard-content">
-          {!activeQuickAction && (
-            <>
+        <main className="dashboard-content">
+          <p style={{ fontSize: '12px', color: 'red' }}>
+  Debug status: {debugStatus}
+</p>
           <section className="welcome-card">
             <p className="eyebrow">YOUR ENGINEERING WORKSPACE</p>
             <h1>Welcome, {displayName}! 👋</h1>
@@ -2115,24 +2044,24 @@ function calculateEngineering() {
             </section>
           )}
 
-            </>
-          )}
-
           {activeQuickAction && (
             <section className="workspace-settings quick-action-window">
               <div className="quick-action-heading">
                 <h2>{activeQuickAction}</h2>
                 <button
-                  className="logout-button page-back-button"
+                  className="logout-button"
                   onClick={() => {
                     setActiveQuickAction('')
-                    setEditingProject(null)
-                    setProjectForm(emptyProjectForm)
-                    setDocumentPreview(null)
-                    clearMessages()
+                    try {
+                      sessionStorage.removeItem('bsf-active-quick-action')
+                      localStorage.removeItem('bsf-active-quick-action')
+                    } catch (storageError) {
+                      console.warn('Could not clear the active workspace action:', storageError)
+                    }
+                    cancelProjectEdit()
                   }}
                 >
-                  ← Back to Dashboard
+                  ✕ Close
                 </button>
               </div>
 
@@ -2922,18 +2851,6 @@ function calculateEngineering() {
               </div>
             )}
 
-              {activeQuickAction === 'Quick Actions' && (
-                <div className="quick-page-grid">
-                  <button onClick={() => openQuickAction('New Project')}>📁 New Project</button>
-                  <button onClick={() => openQuickAction('My Projects')}>📂 My Projects</button>
-                  <button onClick={() => openQuickAction('Add New Task')}>✅ Add New Task</button>
-                  <button onClick={() => openQuickAction('Quick Calculator')}>🧮 Quick Calculator</button>
-                  <button onClick={() => openQuickAction('Upload Document')}>📤 Upload Document</button>
-                  <button onClick={() => openQuickAction('Generate Report')}>📊 Generate Report</button>
-                  <button onClick={() => openQuickAction('Search Everything')}>🔍 Search Everything</button>
-                </div>
-              )}
-
               {activeQuickAction === 'Quick Calculator' && (
                 <div>
                   <label>First number</label>
@@ -3305,7 +3222,7 @@ function calculateEngineering() {
             </section>
           )}
 
-          {!activeQuickAction && <section className="recent-panel">
+          <section className="recent-panel">
             <h2>🕘 Recently Used</h2>
             {recentItems.length === 0 ? (
               <p>No recent items yet. Open a workspace module to see it here.</p>
@@ -3327,20 +3244,12 @@ function calculateEngineering() {
                 ))}
               </div>
             )}
-          </section>}
+          </section>
 
           <footer className="dashboard-footer">
             BuildSphere Flex · Built for every engineering workflow.
           </footer>
         </main>
-
-        <nav className="mobile-workspace-nav" aria-label="Workspace navigation">
-          <button className={!activeQuickAction ? 'active' : ''} onClick={() => setActiveQuickAction('')}>⌂<span>Home</span></button>
-          <button className={activeQuickAction === 'My Projects' ? 'active' : ''} onClick={() => openQuickAction('My Projects')}>📁<span>Projects</span></button>
-          <button className={activeQuickAction === 'Engineering Tools' ? 'active' : ''} onClick={() => openQuickAction('Engineering Tools')}>🧮<span>Tools</span></button>
-          <button className={activeQuickAction === 'Documents' ? 'active' : ''} onClick={() => openQuickAction('Documents')}>📄<span>Files</span></button>
-          <button className={activeQuickAction === 'AI Assistant' ? 'active' : ''} onClick={() => openQuickAction('AI Assistant')}>🤖<span>AI</span></button>
-        </nav>
       </div>
     )
   }
@@ -3349,17 +3258,9 @@ function calculateEngineering() {
     <main className="auth-page">
       <section className="auth-intro">
         <div className="brand">
-  <button
-    className="mobile-menu-button"
-    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-    aria-label="Toggle navigation menu"
-  >
-    ☰
-  </button>
-
-  <span className="brand-icon">B</span>
-  <span>BuildSphere <strong>Flex</strong></span>
-</div>
+          <span className="brand-icon">B</span>
+          <span>BuildSphere <strong>Flex</strong></span>
+        </div>
 
         <div className="intro-content">
           <p className="eyebrow">ONE WORKSPACE. ENDLESS POSSIBILITIES.</p>

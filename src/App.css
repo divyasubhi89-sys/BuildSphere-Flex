@@ -1491,3 +1491,22 @@ textarea:focus-visible {
     gap: 8px;
   }
 }
+@media (max-width: 700px) {
+  .mobile-sidebar-overlay {
+    position: fixed;
+    top: 70px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    border: none;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 900;
+    cursor: pointer;
+  }
+
+  .desktop-workspace-sidebar {
+    z-index: 1000;
+  }
+}
