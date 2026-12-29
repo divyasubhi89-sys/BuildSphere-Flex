@@ -84,7 +84,7 @@ textarea:focus-visible {
 .auth-page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 55% 45%;
   background: white;
 }
 
