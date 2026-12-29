@@ -154,13 +154,7 @@ export default function App() {
 
   const [recentItems, setRecentItems] = useState([])
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [activeQuickAction, setActiveQuickAction] = useState(() => {
-    try {
-      return sessionStorage.getItem('bsf-active-quick-action') || localStorage.getItem('bsf-active-quick-action') || ''
-    } catch {
-      return ''
-    }
-  })
+  const [activeQuickAction, setActiveQuickAction] = useState('')
 
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
@@ -292,21 +286,6 @@ const [aiError, setAiError] = useState('')
       subscription.unsubscribe()
     }
   }, [])
-
-  // Keep the open workspace action after a browser process restart.
-  useEffect(() => {
-    try {
-      if (activeQuickAction) {
-        sessionStorage.setItem('bsf-active-quick-action', activeQuickAction)
-        localStorage.setItem('bsf-active-quick-action', activeQuickAction)
-      } else {
-        sessionStorage.removeItem('bsf-active-quick-action')
-        localStorage.removeItem('bsf-active-quick-action')
-      }
-    } catch (storageError) {
-      console.warn('Could not persist the active workspace action:', storageError)
-    }
-  }, [activeQuickAction])
 
   // Re-check the native file input when Android Chrome returns from its picker.
   useEffect(() => {
