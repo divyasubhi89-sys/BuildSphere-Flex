@@ -138,6 +138,7 @@ function getProjectStatus(project) {
 export default function App() {
   const fileInputRef = useRef(null)
   const [mode, setMode] = useState('login')
+  const [authPage, setAuthPage] = useState('welcome')
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
 
@@ -3400,47 +3401,88 @@ function calculateEngineering() {
     )
   }
 
-  return (
-    <main className="auth-page">
-      <section className="auth-intro">
-        <div className="brand">
-  <button
-    className="mobile-menu-button"
-    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-    aria-label="Toggle navigation menu"
-  >
-    ☰
-  </button>
-
-  <span className="brand-icon">B</span>
-  <span>BuildSphere <strong>Flex</strong></span>
-</div>
-
-        <div className="intro-content">
-          <p className="eyebrow">ONE WORKSPACE. ENDLESS POSSIBILITIES.</p>
-          <h1>
-            Your Workspace.<br />
-            Your Tools.<br />
-            Your Way.
-          </h1>
-          <p>
-            A flexible engineering workspace to manage projects,
-            create tools, organize documents and grow your workflow.
-          </p>
-          <div className="intro-features">
-            <span>✓ Personalized workspace</span>
-            <span>✓ Engineering tools</span>
-            <span>✓ Smarter project management</span>
+  if (authPage === 'welcome') {
+    return (
+      <main className="auth-page auth-welcome-page">
+        <section className="auth-intro">
+          <div className="brand">
+            <span className="brand-icon">B</span>
+            <span>BuildSphere <strong>Flex</strong></span>
           </div>
-        </div>
 
-        <p className="intro-footer">Build better. Work smarter.</p>
-      </section>
+          <div className="intro-content">
+            <p className="eyebrow">ONE WORKSPACE. ENDLESS POSSIBILITIES.</p>
+            <h1>
+              Your Workspace.<br />
+              Your Tools.<br />
+              Your Way.
+            </h1>
+            <p>
+              A flexible engineering workspace to manage projects,
+              create tools, organize documents and grow your workflow.
+            </p>
+            <div className="intro-features">
+              <span>✓ Personalized workspace</span>
+              <span>✓ Engineering tools</span>
+              <span>✓ Smarter project management</span>
+            </div>
 
+            <div className="welcome-actions">
+              <button
+                className="primary-button"
+                type="button"
+                onClick={() => {
+                  setMode('login')
+                  setAuthPage('login')
+                  clearMessages()
+                }}
+              >
+                Get Started - Login
+              </button>
+
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => {
+                  setMode('signup')
+                  setAuthPage('signup')
+                  clearMessages()
+                }}
+              >
+                Create Account
+              </button>
+            </div>
+          </div>
+
+          <p className="intro-footer">Build better. Work smarter.</p>
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <main className="auth-page auth-form-page">
       <section className="auth-panel">
         <div className="auth-box">
-          <p className="eyebrow">{mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}</p>
-          <h2>{mode === 'login' ? 'Login to your account' : 'Create your account'}</h2>
+          <button
+            className="auth-back-button"
+            type="button"
+            onClick={() => {
+              setAuthPage('welcome')
+              clearMessages()
+            }}
+          >
+            ← Back to Welcome
+          </button>
+
+          <p className="eyebrow">
+            {mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}
+          </p>
+
+          <h2>
+            {mode === 'login' ? 'Login to your account' : 'Create your account'}
+          </h2>
+
           <p className="auth-subtitle">
             {mode === 'login'
               ? 'Enter your details to access your workspace.'
@@ -3520,8 +3562,10 @@ function calculateEngineering() {
               <>
                 Don't have an account?{' '}
                 <button
+                  type="button"
                   onClick={() => {
                     setMode('signup')
+                    setAuthPage('signup')
                     clearMessages()
                   }}
                 >
@@ -3532,8 +3576,10 @@ function calculateEngineering() {
               <>
                 Already have an account?{' '}
                 <button
+                  type="button"
                   onClick={() => {
                     setMode('login')
+                    setAuthPage('login')
                     clearMessages()
                   }}
                 >
