@@ -1985,10 +1985,13 @@ function calculateEngineering() {
   </button>
 
   <button
-    className="sidebar-link"
+    className={activeQuickAction === 'Settings' ? 'sidebar-link active' : 'sidebar-link'}
     onClick={() => {
-      setActiveQuickAction('')
-      setEditMode(true)
+      setActiveQuickAction('Settings')
+      setEditMode(false)
+      setSettingsFullName(profile?.full_name || fullName)
+      setSettingsProfession(profile?.profession || profession)
+      clearMessages()
     }}
   >
     ⚙️ Settings
