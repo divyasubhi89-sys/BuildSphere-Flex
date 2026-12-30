@@ -58,7 +58,7 @@ const defaultWidgets = [
 ]
 
 const operationsModules = [
-  { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Worker profiles, assignments, attendance, wages and advances.', fields: ['name', 'role', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'contact', 'notes'] },
+  { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Manage worker profiles, wage rates, attendance, overtime, advances and payroll estimates.', fields: ['name', 'worker_id', 'role', 'project', 'contact', 'status', 'wage_basis', 'wage_rate', 'days_worked', 'overtime_hours', 'overtime_rate', 'advance', 'deductions', 'salary_period', 'date', 'notes'] },
   { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Daily attendance, shifts, half-days, leave and overtime.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'amount', 'notes'] },
   { id: 'materials', icon: '🧱', title: 'Material Inventory', description: 'Material stock, receipts, issues, consumption and reorder levels.', fields: ['name', 'project', 'status', 'quantity', 'unit', 'amount', 'date', 'contact', 'notes'] },
   { id: 'suppliers', icon: '🚚', title: 'Suppliers & Purchases', description: 'Supplier directory, purchase orders and delivery tracking.', fields: ['name', 'contact', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'notes'] },
@@ -154,6 +154,20 @@ function getProjectStatus(project) {
   )) return 'In Progress'
 
   return 'Not Started'
+}
+
+function calculateWorkerPayroll(data = {}) {
+  const rate = Math.max(0, Number(data.wage_rate) || 0)
+  const days = Math.max(0, Number(data.days_worked) || 0)
+  const overtimeHours = Math.max(0, Number(data.overtime_hours) || 0)
+  const overtimeRate = Math.max(0, Number(data.overtime_rate) || 0)
+  const advance = Math.max(0, Number(data.advance) || 0)
+  const deductions = Math.max(0, Number(data.deductions) || 0)
+  const basis = data.wage_basis || 'Daily'
+  const basePay = basis === 'Monthly' ? rate : basis === 'Hourly' ? rate * days * 8 : rate * days
+  const overtimePay = overtimeHours * overtimeRate
+  const grossPay = basePay + overtimePay
+  return { basePay, overtimePay, grossPay, advance, deductions, netPay: Math.max(0, grossPay - advance - deductions) }
 }
 
 export default function App() {
@@ -256,9 +270,11 @@ const [recordSaving, setRecordSaving] = useState(false)
 const [recordEditingId, setRecordEditingId] = useState(null)
 const [recordSearch, setRecordSearch] = useState('')
 const [recordForm, setRecordForm] = useState({
-  name: '', role: '', project: '', status: 'Pending', date: '',
+  name: '', worker_id: '', role: '', project: '', status: 'Pending', date: '',
   due_date: '', quantity: '', unit: '', amount: '', contact: '',
-  category: '', assigned_to: '', location: '', notes: ''
+  category: '', assigned_to: '', location: '', notes: '', wage_basis: 'Daily',
+  wage_rate: '', days_worked: '', overtime_hours: '', overtime_rate: '',
+  advance: '', deductions: '', salary_period: ''
 })
 
 
@@ -1737,9 +1753,11 @@ function calculateEngineering() {
   function resetRecordForm() {
     setRecordEditingId(null)
     setRecordForm({
-      name: '', role: '', project: '', status: 'Pending', date: '',
+      name: '', worker_id: '', role: '', project: '', status: activeQuickAction === 'Workers & Payroll' ? 'Active' : 'Pending', date: '',
       due_date: '', quantity: '', unit: '', amount: '', contact: '',
-      category: '', assigned_to: '', location: '', notes: ''
+      category: '', assigned_to: '', location: '', notes: '', wage_basis: 'Daily',
+      wage_rate: '', days_worked: '', overtime_hours: '', overtime_rate: '',
+      advance: '', deductions: '', salary_period: ''
     })
   }
 
@@ -1795,14 +1813,18 @@ function calculateEngineering() {
     const data = record.data || {}
     setRecordEditingId(record.id)
     setRecordForm({
-      name: data.name || record.title || '',
+      name: data.name || record.title || '', worker_id: data.worker_id || '',
       role: data.role || '', project: data.project || '',
-      status: data.status || 'Pending', date: data.date || '',
+      status: data.status || (activeQuickAction === 'Workers & Payroll' ? 'Active' : 'Pending'), date: data.date || '',
       due_date: data.due_date || '', quantity: data.quantity ?? '',
       unit: data.unit || '', amount: data.amount ?? '',
       contact: data.contact || '', category: data.category || '',
       assigned_to: data.assigned_to || '', location: data.location || '',
-      notes: data.notes || ''
+      notes: data.notes || '', wage_basis: data.wage_basis || 'Daily',
+      wage_rate: data.wage_rate ?? '', days_worked: data.days_worked ?? '',
+      overtime_hours: data.overtime_hours ?? '', overtime_rate: data.overtime_rate ?? '',
+      advance: data.advance ?? '', deductions: data.deductions ?? '',
+      salary_period: data.salary_period || ''
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -3588,11 +3610,16 @@ function calculateEngineering() {
                   `${item.title} ${JSON.stringify(item.data || {})}`.toLowerCase().includes(recordSearch.toLowerCase())
                 )
                 const fieldLabels = {
-                  name: 'Name / title', role: 'Role / designation', project: 'Project',
-                  status: 'Status', date: 'Date', due_date: 'Due date',
+                  name: 'Worker full name', worker_id: 'Worker ID', role: 'Job role / designation',
+                  project: 'Assigned project', contact: 'Phone / contact details', status: 'Worker status',
+                  wage_basis: 'Wage calculation type', wage_rate: 'Wage rate (₹)',
+                  days_worked: 'Days worked', overtime_hours: 'Overtime hours',
+                  overtime_rate: 'Overtime rate per hour (₹)', advance: 'Salary advance (₹)',
+                  deductions: 'Other deductions (₹)', salary_period: 'Salary period',
+                  date: 'Joining / record date', due_date: 'Due date',
                   quantity: 'Quantity / hours', unit: 'Unit', amount: 'Amount / cost',
-                  contact: 'Contact details', category: 'Category', assigned_to: 'Assigned to',
-                  location: 'Location', notes: 'Notes / description'
+                  category: 'Category', assigned_to: 'Assigned to', location: 'Location',
+                  notes: 'Notes / description'
                 }
                 return (
                   <div className="operations-page">
@@ -3616,24 +3643,51 @@ function calculateEngineering() {
                               </select>
                             ) : field === 'status' ? (
                               <select value={recordForm.status} onChange={(e) => updateRecordField(field, e.target.value)}>
-                                {['Pending','In Progress','Completed','Approved','Rejected','Present','Absent','Half Day','Leave','On Hold','Paid','Unpaid','Available','Under Maintenance'].map((status) => <option key={status}>{status}</option>)}
+                                {(module.id === 'workers' ? ['Active', 'Inactive', 'On Leave'] : ['Pending','In Progress','Completed','Approved','Rejected','Present','Absent','Half Day','Leave','On Hold','Paid','Unpaid','Available','Under Maintenance']).map((status) => <option key={status}>{status}</option>)}
+                              </select>
+                            ) : field === 'wage_basis' ? (
+                              <select value={recordForm.wage_basis} onChange={(e) => updateRecordField(field, e.target.value)}>
+                                <option value="Daily">Daily wage</option>
+                                <option value="Monthly">Monthly salary</option>
+                                <option value="Hourly">Hourly wage (8-hour day)</option>
                               </select>
                             ) : field === 'notes' ? (
                               <textarea rows="3" value={recordForm[field]} onChange={(e) => updateRecordField(field, e.target.value)} placeholder={`Enter ${fieldLabels[field].toLowerCase()}`} />
                             ) : (
                               <input
-                                type={['date','due_date'].includes(field) ? 'date' : ['amount','quantity'].includes(field) ? 'number' : 'text'}
-                                min={['amount','quantity'].includes(field) ? '0' : undefined}
-                                step={field === 'amount' || field === 'quantity' ? 'any' : undefined}
+                                type={['date','due_date'].includes(field) ? 'date' : ['amount','quantity','wage_rate','days_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'number' : 'text'}
+                                min={['amount','quantity','wage_rate','days_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? '0' : undefined}
+                                step={['amount','quantity','wage_rate','days_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'any' : undefined}
                                 value={recordForm[field]}
                                 onChange={(e) => updateRecordField(field, e.target.value)}
-                                placeholder={`Enter ${fieldLabels[field].toLowerCase()}`}
+                                placeholder={field === 'salary_period' ? 'Example: December 2026' : `Enter ${fieldLabels[field].toLowerCase()}`}
                                 required={field === 'name'}
                               />
                             )}
                           </label>
                         ))}
                       </div>
+                      {module.id === 'workers' && (() => {
+                        const payroll = calculateWorkerPayroll(recordForm)
+                        const money = (value) => `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        return (
+                          <div className="worker-payroll-preview">
+                            <div>
+                              <span>Estimated gross pay</span>
+                              <strong>{money(payroll.grossPay)}</strong>
+                            </div>
+                            <div>
+                              <span>Advances + deductions</span>
+                              <strong>{money(payroll.advance + payroll.deductions)}</strong>
+                            </div>
+                            <div className="worker-net-pay">
+                              <span>Estimated net pay</span>
+                              <strong>{money(payroll.netPay)}</strong>
+                            </div>
+                            <p>Calculation: {recordForm.wage_basis === 'Monthly' ? 'monthly rate' : recordForm.wage_basis === 'Hourly' ? 'hourly rate × days × 8 hours' : 'daily rate × days worked'} + overtime − advances − deductions. Verify attendance and agreed wage terms before payment.</p>
+                          </div>
+                        )
+                      })()}
                       <div className="operations-form-actions">
                         <button className="primary-button" type="submit" disabled={recordSaving}>
                           {recordSaving ? 'Saving...' : recordEditingId ? 'Update Record' : 'Save Record'}
@@ -3659,6 +3713,15 @@ function calculateEngineering() {
                               <p key={field}><strong>{fieldLabels[field]}:</strong> {field === 'amount' ? Number(record.data[field]).toLocaleString() : String(record.data[field])}</p>
                             ))}
                           </div>
+                          {module.id === 'workers' && (() => {
+                            const payroll = calculateWorkerPayroll(record.data || {})
+                            return (
+                              <div className="worker-payroll-saved">
+                                <span>Estimated net pay</span>
+                                <strong>₹{payroll.netPay.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                              </div>
+                            )
+                          })()}
                           <div className="operations-record-actions">
                             <button type="button" onClick={() => editWorkspaceRecord(record)}>Edit</button>
                             <button type="button" onClick={() => deleteWorkspaceRecord(record)}>Delete</button>

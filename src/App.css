@@ -294,3 +294,91 @@ input, select, textarea { color: var(--bs-text); }
   .dashboard-content { padding-right: 10px; padding-left: 10px; }
   .auth-panel { padding: 22px 16px; }
 }
+
+
+/* Workers & Payroll: wage and salary calculation panel */
+.worker-payroll-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+  padding: 17px;
+  border: 1px solid #d9e5f5;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #f5f9ff, #edf4ff);
+}
+.worker-payroll-preview > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #e0e9f6;
+  border-radius: 9px;
+  background: rgba(255,255,255,.86);
+}
+.worker-payroll-preview span, .worker-payroll-saved span {
+  color: #64758e;
+  font-size: 11px;
+  font-weight: 650;
+}
+.worker-payroll-preview strong {
+  color: #243b5d;
+  font-size: 18px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.worker-payroll-preview .worker-net-pay {
+  border-color: #b9ddce;
+  background: #effaf4;
+}
+.worker-payroll-preview .worker-net-pay strong { color: #13734d; }
+.worker-payroll-preview > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #687a92;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.worker-payroll-saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #cce7d9;
+  border-radius: 9px;
+  background: #f0faf4;
+}
+.worker-payroll-saved strong {
+  color: #13734d;
+  font-size: 16px;
+  font-weight: 800;
+}
+.dark-theme .worker-payroll-preview {
+  border-color: #385477;
+  background: linear-gradient(135deg, #1b2d47, #223957);
+}
+.dark-theme .worker-payroll-preview > div {
+  border-color: #3a506e;
+  background: #17263b;
+}
+.dark-theme .worker-payroll-preview span, .dark-theme .worker-payroll-saved span,
+.dark-theme .worker-payroll-preview > p { color: #aebed2; }
+.dark-theme .worker-payroll-preview strong { color: #e4edfb; }
+.dark-theme .worker-payroll-preview .worker-net-pay {
+  border-color: #35644f;
+  background: #19382e;
+}
+.dark-theme .worker-payroll-preview .worker-net-pay strong,
+.dark-theme .worker-payroll-saved strong { color: #9de2bd; }
+.dark-theme .worker-payroll-saved {
+  border-color: #35644f;
+  background: #19382e;
+}
+@media (max-width: 760px) {
+  .worker-payroll-preview { grid-template-columns: 1fr; padding: 13px; }
+  .worker-payroll-preview > p { grid-column: auto; }
+  .worker-payroll-saved { align-items: flex-start; flex-direction: column; }
+}
