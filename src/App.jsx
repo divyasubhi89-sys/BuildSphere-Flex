@@ -65,7 +65,27 @@ const modules = [
   { id: 'reports', icon: '📊', title: 'Reports', description: 'Create project reports.' },
   { id: 'collaboration', icon: '👥', title: 'Collaboration', description: 'Work with your team.' },
   { id: 'tool_builder', icon: '🛠️', title: 'Build Your Own Tool', description: 'Create custom calculators.' },
-  { id: 'quick_actions', icon: '⚡', title: 'Quick Actions', description: 'Access common actions quickly.' }
+  { id: 'quick_actions', icon: '⚡', title: 'Quick Actions', description: 'Access common actions quickly.' },
+  ...operationsModules
+]
+
+const operationsModules = [
+  { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Worker profiles, assignments, attendance, wages and advances.', fields: ['name', 'role', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'contact', 'notes'] },
+  { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Daily attendance, shifts, half-days, leave and overtime.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'amount', 'notes'] },
+  { id: 'materials', icon: '🧱', title: 'Material Inventory', description: 'Material stock, receipts, issues, consumption and reorder levels.', fields: ['name', 'project', 'status', 'quantity', 'unit', 'amount', 'date', 'contact', 'notes'] },
+  { id: 'suppliers', icon: '🚚', title: 'Suppliers & Purchases', description: 'Supplier directory, purchase orders and delivery tracking.', fields: ['name', 'contact', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'notes'] },
+  { id: 'site_diary', icon: '📋', title: 'Site Diary', description: 'Daily site progress, conditions, delays, issues and photos links.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'location', 'notes'] },
+  { id: 'expenses', icon: '💳', title: 'Expenses & Budget', description: 'Project expenses, budgets, cost categories and approvals.', fields: ['name', 'project', 'category', 'date', 'amount', 'status', 'contact', 'notes'] },
+  { id: 'invoices', icon: '🧾', title: 'Invoices & Payments', description: 'Invoices, receipts, billing status and payment tracking.', fields: ['name', 'project', 'contact', 'date', 'amount', 'status', 'due_date', 'notes'] },
+  { id: 'quotations', icon: '📑', title: 'Quotations & Estimates', description: 'Client quotations, estimates and BOQ reference records.', fields: ['name', 'project', 'contact', 'date', 'amount', 'status', 'due_date', 'notes'] },
+  { id: 'schedule', icon: '📅', title: 'Schedule & Milestones', description: 'Project milestones, planned dates, progress and dependencies.', fields: ['name', 'project', 'date', 'due_date', 'status', 'assigned_to', 'notes'] },
+  { id: 'team', icon: '🤝', title: 'Team & Collaboration', description: 'Team members, responsibilities, assignments and approvals.', fields: ['name', 'role', 'project', 'contact', 'status', 'date', 'notes'] },
+  { id: 'clients', icon: '🏢', title: 'Clients', description: 'Client profiles, contacts, project links and communication notes.', fields: ['name', 'contact', 'project', 'status', 'date', 'location', 'amount', 'notes'] },
+  { id: 'equipment', icon: '🚜', title: 'Equipment & Machinery', description: 'Equipment register, rentals, maintenance and availability.', fields: ['name', 'project', 'status', 'date', 'due_date', 'quantity', 'unit', 'amount', 'notes'] },
+  { id: 'quality', icon: '🔍', title: 'Quality Control', description: 'Inspections, test records, defects, corrective actions and approvals.', fields: ['name', 'project', 'date', 'status', 'assigned_to', 'location', 'notes'] },
+  { id: 'safety', icon: '🦺', title: 'Safety Management', description: 'Safety checklists, incidents, PPE and corrective actions.', fields: ['name', 'project', 'date', 'status', 'assigned_to', 'location', 'notes'] },
+  { id: 'learning', icon: '🎓', title: 'Learning & Resources', description: 'Learning notes, formula references and engineering resources.', fields: ['name', 'category', 'date', 'status', 'contact', 'location', 'notes'] },
+  { id: 'bim', icon: '🏗️', title: 'Drawings & BIM Register', description: 'Drawing/model register, revisions, discipline and issue status.', fields: ['name', 'project', 'category', 'date', 'status', 'assigned_to', 'notes'] }
 ]
 
 const emptyProjectForm = {
@@ -229,6 +249,16 @@ const [aiMessages, setAiMessages] = useState([])
 const [aiInput, setAiInput] = useState('')
 const [aiLoading, setAiLoading] = useState(false)
 const [aiError, setAiError] = useState('')
+const [workspaceRecords, setWorkspaceRecords] = useState([])
+const [recordsLoading, setRecordsLoading] = useState(false)
+const [recordSaving, setRecordSaving] = useState(false)
+const [recordEditingId, setRecordEditingId] = useState(null)
+const [recordSearch, setRecordSearch] = useState('')
+const [recordForm, setRecordForm] = useState({
+  name: '', role: '', project: '', status: 'Pending', date: '',
+  due_date: '', quantity: '', unit: '', amount: '', contact: '',
+  category: '', assigned_to: '', location: '', notes: ''
+})
 
 
   const selectedConstruction = constructionTypes.find(
@@ -290,6 +320,33 @@ const [aiError, setAiError] = useState('')
       subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function fetchWorkspaceRecords() {
+      if (!session?.user?.id) {
+        setWorkspaceRecords([])
+        return
+      }
+      setRecordsLoading(true)
+      const { data, error } = await supabase
+        .from('workspace_records')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('created_at', { ascending: false })
+      if (!cancelled) {
+        if (error) {
+          console.error('Workspace records load failed:', error)
+          setError('Could not load operations data. Run the supplied Supabase SQL and try again.')
+        } else {
+          setWorkspaceRecords(data || [])
+        }
+        setRecordsLoading(false)
+      }
+    }
+    fetchWorkspaceRecords()
+    return () => { cancelled = true }
+  }, [session?.user?.id])
 
   // Re-check the native file input when Android Chrome returns from its picker.
   useEffect(() => {
@@ -862,7 +919,8 @@ function openModule(title) {
     'Documents': 'Documents',
     'AI Assistant': 'AI Assistant',
     'Reports': 'Generate Report',
-    'Quick Actions': 'Quick Actions'
+    'Quick Actions': 'Quick Actions',
+    ...Object.fromEntries(operationsModules.map((item) => [item.title, item.title]))
   }
 
   const action = moduleActions[title]
@@ -1671,6 +1729,96 @@ function calculateEngineering() {
 }
 
 
+  function updateRecordField(field, value) {
+    setRecordForm((previous) => ({ ...previous, [field]: value }))
+  }
+
+  function resetRecordForm() {
+    setRecordEditingId(null)
+    setRecordForm({
+      name: '', role: '', project: '', status: 'Pending', date: '',
+      due_date: '', quantity: '', unit: '', amount: '', contact: '',
+      category: '', assigned_to: '', location: '', notes: ''
+    })
+  }
+
+  async function saveWorkspaceRecord(event) {
+    event.preventDefault()
+    if (!session?.user?.id) {
+      setError('Please log in again to save this record.')
+      return
+    }
+    const module = operationsModules.find((item) => item.title === activeQuickAction)
+    if (!module) return
+    if (!recordForm.name.trim()) {
+      setError('Please enter a name or record title.')
+      return
+    }
+    setRecordSaving(true)
+    clearMessages()
+    const payload = {
+      user_id: session.user.id,
+      record_type: module.id,
+      title: recordForm.name.trim(),
+      project_id: projects.find((p) => p.name === recordForm.project)?.id || null,
+      data: {
+        ...recordForm,
+        amount: recordForm.amount === '' ? null : Number(recordForm.amount),
+        quantity: recordForm.quantity === '' ? null : Number(recordForm.quantity)
+      },
+      updated_at: new Date().toISOString()
+    }
+    try {
+      let result
+      if (recordEditingId) {
+        result = await supabase.from('workspace_records')
+          .update(payload).eq('id', recordEditingId).eq('user_id', session.user.id).select().single()
+      } else {
+        result = await supabase.from('workspace_records')
+          .insert(payload).select().single()
+      }
+      if (result.error) throw result.error
+      setWorkspaceRecords((previous) => recordEditingId
+        ? previous.map((item) => item.id === recordEditingId ? result.data : item)
+        : [result.data, ...previous])
+      resetRecordForm()
+      setMessage(`${module.title} record saved successfully.`)
+    } catch (err) {
+      setError(`Could not save record: ${err.message}`)
+    } finally {
+      setRecordSaving(false)
+    }
+  }
+
+  function editWorkspaceRecord(record) {
+    const data = record.data || {}
+    setRecordEditingId(record.id)
+    setRecordForm({
+      name: data.name || record.title || '',
+      role: data.role || '', project: data.project || '',
+      status: data.status || 'Pending', date: data.date || '',
+      due_date: data.due_date || '', quantity: data.quantity ?? '',
+      unit: data.unit || '', amount: data.amount ?? '',
+      contact: data.contact || '', category: data.category || '',
+      assigned_to: data.assigned_to || '', location: data.location || '',
+      notes: data.notes || ''
+    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function deleteWorkspaceRecord(record) {
+    if (!window.confirm(`Delete "${record.title}"? This cannot be undone.`)) return
+    const { error } = await supabase.from('workspace_records')
+      .delete().eq('id', record.id).eq('user_id', session.user.id)
+    if (error) {
+      setError(`Could not delete record: ${error.message}`)
+      return
+    }
+    setWorkspaceRecords((previous) => previous.filter((item) => item.id !== record.id))
+    if (recordEditingId === record.id) resetRecordForm()
+    setMessage('Record deleted.')
+  }
+
   async function handleLogout() {
     clearMessages()
     const { error } = await supabase.auth.signOut()
@@ -1684,6 +1832,8 @@ function calculateEngineering() {
       setSelectedFile(null)
       setProjects([])
       setTasks([])
+      setWorkspaceRecords([])
+      resetRecordForm()
       setPassword('')
       setMode('login')
       setMessage('You have logged out successfully.')
@@ -2052,6 +2202,17 @@ function calculateEngineering() {
   >
     📊 Reports
   </button>
+
+  <p className="sidebar-heading">CONSTRUCTION OPERATIONS</p>
+  {operationsModules.map((item) => (
+    <button
+      key={item.id}
+      className={activeQuickAction === item.title ? 'sidebar-link active' : 'sidebar-link'}
+      onClick={() => openQuickAction(item.title)}
+    >
+      {item.icon} {item.title}
+    </button>
+  ))}
 
   <button
     className={activeQuickAction === 'Settings' ? 'sidebar-link active' : 'sidebar-link'}
@@ -3418,6 +3579,95 @@ function calculateEngineering() {
 )}
 
 
+
+              {operationsModules.some((item) => item.title === activeQuickAction) && (() => {
+                const module = operationsModules.find((item) => item.title === activeQuickAction)
+                const moduleRecords = workspaceRecords.filter((item) =>
+                  item.record_type === module.id &&
+                  `${item.title} ${JSON.stringify(item.data || {})}`.toLowerCase().includes(recordSearch.toLowerCase())
+                )
+                const fieldLabels = {
+                  name: 'Name / title', role: 'Role / designation', project: 'Project',
+                  status: 'Status', date: 'Date', due_date: 'Due date',
+                  quantity: 'Quantity / hours', unit: 'Unit', amount: 'Amount / cost',
+                  contact: 'Contact details', category: 'Category', assigned_to: 'Assigned to',
+                  location: 'Location', notes: 'Notes / description'
+                }
+                return (
+                  <div className="operations-page">
+                    <div className="operations-page-heading">
+                      <div>
+                        <h2>{module.icon} {module.title}</h2>
+                        <p>{module.description}</p>
+                      </div>
+                      <span className="operations-count">{moduleRecords.length} records</span>
+                    </div>
+                    <form className="operations-form" onSubmit={saveWorkspaceRecord}>
+                      <h3>{recordEditingId ? 'Edit record' : `Add ${module.title} record`}</h3>
+                      <div className="operations-form-grid">
+                        {module.fields.map((field) => (
+                          <label key={field}>
+                            {fieldLabels[field] || field}
+                            {field === 'project' ? (
+                              <select value={recordForm.project} onChange={(e) => updateRecordField(field, e.target.value)}>
+                                <option value="">No project selected</option>
+                                {projects.map((project) => <option key={project.id} value={project.name}>{project.name}</option>)}
+                              </select>
+                            ) : field === 'status' ? (
+                              <select value={recordForm.status} onChange={(e) => updateRecordField(field, e.target.value)}>
+                                {['Pending','In Progress','Completed','Approved','Rejected','Present','Absent','Half Day','Leave','On Hold','Paid','Unpaid','Available','Under Maintenance'].map((status) => <option key={status}>{status}</option>)}
+                              </select>
+                            ) : field === 'notes' ? (
+                              <textarea rows="3" value={recordForm[field]} onChange={(e) => updateRecordField(field, e.target.value)} placeholder={`Enter ${fieldLabels[field].toLowerCase()}`} />
+                            ) : (
+                              <input
+                                type={['date','due_date'].includes(field) ? 'date' : ['amount','quantity'].includes(field) ? 'number' : 'text'}
+                                min={['amount','quantity'].includes(field) ? '0' : undefined}
+                                step={field === 'amount' || field === 'quantity' ? 'any' : undefined}
+                                value={recordForm[field]}
+                                onChange={(e) => updateRecordField(field, e.target.value)}
+                                placeholder={`Enter ${fieldLabels[field].toLowerCase()}`}
+                                required={field === 'name'}
+                              />
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                      <div className="operations-form-actions">
+                        <button className="primary-button" type="submit" disabled={recordSaving}>
+                          {recordSaving ? 'Saving...' : recordEditingId ? 'Update Record' : 'Save Record'}
+                        </button>
+                        {recordEditingId && <button type="button" className="logout-button" onClick={resetRecordForm}>Cancel Edit</button>}
+                      </div>
+                    </form>
+                    <div className="operations-records">
+                      <div className="operations-records-heading">
+                        <h3>Saved records</h3>
+                        <input type="search" value={recordSearch} onChange={(e) => setRecordSearch(e.target.value)} placeholder={`Search ${module.title.toLowerCase()}...`} />
+                      </div>
+                      {recordsLoading ? <p>Loading records...</p> : moduleRecords.length === 0 ? (
+                        <p className="operations-empty">No records yet. Add your first record using the form above.</p>
+                      ) : moduleRecords.map((record) => (
+                        <article className="operations-record-card" key={record.id}>
+                          <div className="operations-record-top">
+                            <h4>{record.title}</h4>
+                            <span className="operations-status">{record.data?.status || 'Recorded'}</span>
+                          </div>
+                          <div className="operations-record-details">
+                            {module.fields.filter((field) => field !== 'name' && record.data?.[field] !== '' && record.data?.[field] != null).map((field) => (
+                              <p key={field}><strong>{fieldLabels[field]}:</strong> {field === 'amount' ? Number(record.data[field]).toLocaleString() : String(record.data[field])}</p>
+                            ))}
+                          </div>
+                          <div className="operations-record-actions">
+                            <button type="button" onClick={() => editWorkspaceRecord(record)}>Edit</button>
+                            <button type="button" onClick={() => deleteWorkspaceRecord(record)}>Delete</button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
 
               {activeQuickAction === 'Search Everything' && (
                 <div>
