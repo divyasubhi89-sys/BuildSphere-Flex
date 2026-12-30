@@ -57,18 +57,6 @@ const defaultWidgets = [
   'quick_actions'
 ]
 
-const modules = [
-  { id: 'projects', icon: '📁', title: 'My Projects', description: 'Manage your engineering projects.' },
-  { id: 'engineering_tools', icon: '🧮', title: 'Engineering Tools', description: 'Explore engineering calculators.' },
-  { id: 'documents', icon: '📄', title: 'Documents', description: 'Organize your project files.' },
-  { id: 'ai_assistant', icon: '🤖', title: 'AI Assistant', description: 'Get engineering assistance.' },
-  { id: 'reports', icon: '📊', title: 'Reports', description: 'Create project reports.' },
-  { id: 'collaboration', icon: '👥', title: 'Collaboration', description: 'Work with your team.' },
-  { id: 'tool_builder', icon: '🛠️', title: 'Build Your Own Tool', description: 'Create custom calculators.' },
-  { id: 'quick_actions', icon: '⚡', title: 'Quick Actions', description: 'Access common actions quickly.' },
-  ...operationsModules
-]
-
 const operationsModules = [
   { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Worker profiles, assignments, attendance, wages and advances.', fields: ['name', 'role', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'contact', 'notes'] },
   { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Daily attendance, shifts, half-days, leave and overtime.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'amount', 'notes'] },
@@ -87,6 +75,19 @@ const operationsModules = [
   { id: 'learning', icon: '🎓', title: 'Learning & Resources', description: 'Learning notes, formula references and engineering resources.', fields: ['name', 'category', 'date', 'status', 'contact', 'location', 'notes'] },
   { id: 'bim', icon: '🏗️', title: 'Drawings & BIM Register', description: 'Drawing/model register, revisions, discipline and issue status.', fields: ['name', 'project', 'category', 'date', 'status', 'assigned_to', 'notes'] }
 ]
+
+const modules = [
+  { id: 'projects', icon: '📁', title: 'My Projects', description: 'Manage your engineering projects.' },
+  { id: 'engineering_tools', icon: '🧮', title: 'Engineering Tools', description: 'Explore engineering calculators.' },
+  { id: 'documents', icon: '📄', title: 'Documents', description: 'Organize your project files.' },
+  { id: 'ai_assistant', icon: '🤖', title: 'AI Assistant', description: 'Get engineering assistance.' },
+  { id: 'reports', icon: '📊', title: 'Reports', description: 'Create project reports.' },
+  { id: 'collaboration', icon: '👥', title: 'Collaboration', description: 'Work with your team.' },
+  { id: 'tool_builder', icon: '🛠️', title: 'Build Your Own Tool', description: 'Create custom calculators.' },
+  { id: 'quick_actions', icon: '⚡', title: 'Quick Actions', description: 'Access common actions quickly.' },
+  ...operationsModules
+]
+
 
 const emptyProjectForm = {
   name: '',
