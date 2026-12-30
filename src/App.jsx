@@ -58,8 +58,8 @@ const defaultWidgets = [
 ]
 
 const operationsModules = [
-  { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Manage worker profiles, wage rates, attendance, overtime, advances and payroll estimates.', fields: ['name', 'worker_id', 'role', 'project', 'contact', 'status', 'wage_basis', 'wage_rate', 'days_worked', 'overtime_hours', 'overtime_rate', 'advance', 'deductions', 'salary_period', 'date', 'notes'] },
-  { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Daily attendance, shifts, half-days, leave and overtime.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'amount', 'notes'] },
+  { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Manage worker profiles, wage rates, attendance, overtime, advances, deductions and payroll estimates.', fields: ['name', 'worker_id', 'role', 'project', 'contact', 'status', 'wage_basis', 'wage_rate', 'working_days', 'days_worked', 'hours_worked', 'overtime_hours', 'overtime_rate', 'advance', 'deductions', 'salary_period', 'period_start', 'period_end', 'date', 'notes'] },
+  { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Record daily worker attendance, hours, half-days, leave and overtime. Attendance automatically feeds payroll.', fields: ['worker_id', 'project', 'date', 'status', 'hours_worked', 'overtime_hours', 'notes'] },
   { id: 'materials', icon: '🧱', title: 'Material Inventory', description: 'Material stock, receipts, issues, consumption and reorder levels.', fields: ['name', 'project', 'status', 'quantity', 'unit', 'amount', 'date', 'contact', 'notes'] },
   { id: 'suppliers', icon: '🚚', title: 'Suppliers & Purchases', description: 'Supplier directory, purchase orders and delivery tracking.', fields: ['name', 'contact', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'notes'] },
   { id: 'site_diary', icon: '📋', title: 'Site Diary', description: 'Daily site progress, conditions, delays, issues and photos links.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'location', 'notes'] },
@@ -159,15 +159,43 @@ function getProjectStatus(project) {
 function calculateWorkerPayroll(data = {}) {
   const rate = Math.max(0, Number(data.wage_rate) || 0)
   const days = Math.max(0, Number(data.days_worked) || 0)
+  const workingDays = Math.max(1, Number(data.working_days) || 26)
+  const hours = Math.max(0, Number(data.hours_worked) || days * 8)
   const overtimeHours = Math.max(0, Number(data.overtime_hours) || 0)
   const overtimeRate = Math.max(0, Number(data.overtime_rate) || 0)
   const advance = Math.max(0, Number(data.advance) || 0)
   const deductions = Math.max(0, Number(data.deductions) || 0)
   const basis = data.wage_basis || 'Daily'
-  const basePay = basis === 'Monthly' ? rate : basis === 'Hourly' ? rate * days * 8 : rate * days
+  const basePay = basis === 'Monthly'
+    ? rate * Math.min(days / workingDays, 1)
+    : basis === 'Hourly' ? rate * hours : rate * days
   const overtimePay = overtimeHours * overtimeRate
   const grossPay = basePay + overtimePay
-  return { basePay, overtimePay, grossPay, advance, deductions, netPay: Math.max(0, grossPay - advance - deductions) }
+  return { basePay, overtimePay, grossPay, advance, deductions, netPay: Math.max(0, grossPay - advance - deductions), daysWorked: days, hoursWorked: hours, overtimeHours }
+}
+
+function getAttendanceSummary(records = [], workerId, workerName, startDate = '', endDate = '') {
+  const entries = records.filter((record) => {
+    if (record.record_type !== 'attendance') return false
+    const data = record.data || {}
+    const matchesWorker = workerId
+      ? data.worker_id === workerId
+      : (data.name || record.title || '').trim().toLowerCase() === (workerName || '').trim().toLowerCase()
+    if (!matchesWorker) return false
+    const date = data.date || ''
+    return (!startDate || date >= startDate) && (!endDate || date <= endDate)
+  })
+  const daysWorked = entries.reduce((sum, record) => {
+    const status = record.data?.status
+    return sum + (status === 'Present' ? 1 : status === 'Half Day' ? 0.5 : 0)
+  }, 0)
+  const hoursWorked = entries.reduce((sum, record) => {
+    const enteredHours = Math.max(0, Number(record.data?.hours_worked) || 0)
+    if (enteredHours > 0) return sum + enteredHours
+    return sum + (record.data?.status === 'Present' ? 8 : record.data?.status === 'Half Day' ? 4 : 0)
+  }, 0)
+  const overtimeHours = entries.reduce((sum, record) => sum + Math.max(0, Number(record.data?.overtime_hours) || 0), 0)
+  return { entries, daysWorked, hoursWorked, overtimeHours }
 }
 
 export default function App() {
@@ -273,8 +301,8 @@ const [recordForm, setRecordForm] = useState({
   name: '', worker_id: '', role: '', project: '', status: 'Pending', date: '',
   due_date: '', quantity: '', unit: '', amount: '', contact: '',
   category: '', assigned_to: '', location: '', notes: '', wage_basis: 'Daily',
-  wage_rate: '', days_worked: '', overtime_hours: '', overtime_rate: '',
-  advance: '', deductions: '', salary_period: ''
+  wage_rate: '', working_days: '26', days_worked: '', hours_worked: '', overtime_hours: '', overtime_rate: '',
+  advance: '', deductions: '', salary_period: '', period_start: '', period_end: ''
 })
 
 
@@ -1757,7 +1785,8 @@ function calculateEngineering() {
       due_date: '', quantity: '', unit: '', amount: '', contact: '',
       category: '', assigned_to: '', location: '', notes: '', wage_basis: 'Daily',
       wage_rate: '', days_worked: '', overtime_hours: '', overtime_rate: '',
-      advance: '', deductions: '', salary_period: ''
+      advance: '', deductions: '', salary_period: '', working_days: '26', hours_worked: '',
+      period_start: '', period_end: ''
     })
   }
 
@@ -1770,8 +1799,23 @@ function calculateEngineering() {
     const module = operationsModules.find((item) => item.title === activeQuickAction)
     if (!module) return
     if (!recordForm.name.trim()) {
-      setError('Please enter a name or record title.')
+      setError(module.id === 'attendance' ? 'Please select a worker before saving attendance.' : 'Please enter a name or record title.')
       return
+    }
+    if (module.id === 'workers' && Number(recordForm.wage_rate) < 0) {
+      setError('Wage rate cannot be negative.')
+      return
+    }
+    if (module.id === 'attendance') {
+      if (!recordForm.date) {
+        setError('Please select the attendance date.')
+        return
+      }
+      const duplicate = workspaceRecords.some((item) => item.record_type === 'attendance' && item.id !== recordEditingId && item.data?.worker_id === recordForm.worker_id && item.data?.date === recordForm.date)
+      if (duplicate) {
+        setError('Attendance for this worker and date already exists. Edit the saved attendance record instead.')
+        return
+      }
     }
     setRecordSaving(true)
     clearMessages()
@@ -1782,6 +1826,7 @@ function calculateEngineering() {
       project_id: projects.find((p) => p.name === recordForm.project)?.id || null,
       data: {
         ...recordForm,
+        worker_id: module.id === 'workers' && !recordForm.worker_id.trim() ? `WRK-${Date.now().toString().slice(-7)}` : recordForm.worker_id.trim(),
         amount: recordForm.amount === '' ? null : Number(recordForm.amount),
         quantity: recordForm.quantity === '' ? null : Number(recordForm.quantity)
       },
@@ -1813,7 +1858,7 @@ function calculateEngineering() {
     const data = record.data || {}
     setRecordEditingId(record.id)
     setRecordForm({
-      name: data.name || record.title || '', worker_id: data.worker_id || '',
+      name: data.name || record.title || '', worker_id: data.worker_id || (record.record_type === 'workers' ? record.id : ''),
       role: data.role || '', project: data.project || '',
       status: data.status || (activeQuickAction === 'Workers & Payroll' ? 'Active' : 'Pending'), date: data.date || '',
       due_date: data.due_date || '', quantity: data.quantity ?? '',
@@ -1823,8 +1868,9 @@ function calculateEngineering() {
       notes: data.notes || '', wage_basis: data.wage_basis || 'Daily',
       wage_rate: data.wage_rate ?? '', days_worked: data.days_worked ?? '',
       overtime_hours: data.overtime_hours ?? '', overtime_rate: data.overtime_rate ?? '',
+      working_days: data.working_days ?? '26', hours_worked: data.hours_worked ?? '',
       advance: data.advance ?? '', deductions: data.deductions ?? '',
-      salary_period: data.salary_period || ''
+      salary_period: data.salary_period || '', period_start: data.period_start || '', period_end: data.period_end || ''
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -1840,6 +1886,38 @@ function calculateEngineering() {
     setWorkspaceRecords((previous) => previous.filter((item) => item.id !== record.id))
     if (recordEditingId === record.id) resetRecordForm()
     setMessage('Record deleted.')
+  }
+
+  function downloadPayrollSummary() {
+    const workers = workspaceRecords.filter((item) => item.record_type === 'workers')
+    if (!workers.length) {
+      setError('Add at least one worker before downloading a payroll summary.')
+      return
+    }
+    const pdf = new jsPDF({ orientation: 'landscape' })
+    pdf.setFontSize(18)
+    pdf.text('BuildSphere Flex - Payroll Summary', 14, 18)
+    pdf.setFontSize(9)
+    pdf.text(`Generated: ${new Date().toLocaleDateString('en-IN')}`, 14, 25)
+    let y = 36
+    const headers = ['Worker', 'Worker ID', 'Wage type', 'Days', 'Base pay', 'Overtime', 'Advance', 'Deductions', 'Net pay']
+    const widths = [48, 27, 22, 14, 27, 25, 25, 25, 27]
+    let x = 14
+    pdf.setFont(undefined, 'bold')
+    headers.forEach((header, index) => { pdf.text(header, x, y); x += widths[index] })
+    y += 7
+    pdf.setFont(undefined, 'normal')
+    workers.forEach((worker) => {
+      const attendance = getAttendanceSummary(workspaceRecords, worker.data?.worker_id || worker.id, worker.title, worker.data?.period_start, worker.data?.period_end)
+      const payroll = calculateWorkerPayroll(attendance.entries.length ? { ...worker.data, days_worked: attendance.daysWorked, hours_worked: attendance.hoursWorked, overtime_hours: attendance.overtimeHours } : worker.data)
+      const row = [worker.title, worker.data?.worker_id || worker.id.slice(0, 8), worker.data?.wage_basis || 'Daily', String(payroll.daysWorked), payroll.basePay.toFixed(2), payroll.overtimePay.toFixed(2), payroll.advance.toFixed(2), payroll.deductions.toFixed(2), payroll.netPay.toFixed(2)]
+      x = 14
+      row.forEach((value, index) => { pdf.text(String(value).slice(0, 28), x, y); x += widths[index] })
+      y += 7
+      if (y > 185) { pdf.addPage(); y = 20 }
+    })
+    pdf.save('BuildSphere-Flex-Payroll-Summary.pdf')
+    setMessage('Payroll summary downloaded.')
   }
 
   async function handleLogout() {
@@ -3610,10 +3688,12 @@ function calculateEngineering() {
                   `${item.title} ${JSON.stringify(item.data || {})}`.toLowerCase().includes(recordSearch.toLowerCase())
                 )
                 const fieldLabels = {
-                  name: 'Worker full name', worker_id: 'Worker ID', role: 'Job role / designation',
+                  name: 'Worker full name', worker_id: module.id === 'attendance' ? 'Select worker' : 'Worker ID', role: 'Job role / designation',
                   project: 'Assigned project', contact: 'Phone / contact details', status: 'Worker status',
                   wage_basis: 'Wage calculation type', wage_rate: 'Wage rate (₹)',
-                  days_worked: 'Days worked', overtime_hours: 'Overtime hours',
+                  working_days: 'Working days in pay period', days_worked: 'Days worked (manual fallback)',
+                  hours_worked: 'Regular hours worked (manual fallback)', overtime_hours: 'Overtime hours',
+                  period_start: 'Pay period start', period_end: 'Pay period end',
                   overtime_rate: 'Overtime rate per hour (₹)', advance: 'Salary advance (₹)',
                   deductions: 'Other deductions (₹)', salary_period: 'Salary period',
                   date: 'Joining / record date', due_date: 'Due date',
@@ -3628,22 +3708,55 @@ function calculateEngineering() {
                         <h2>{module.icon} {module.title}</h2>
                         <p>{module.description}</p>
                       </div>
-                      <span className="operations-count">{moduleRecords.length} records</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <span className="operations-count">{moduleRecords.length} records</span>
+                        {module.id === 'workers' && <button type="button" className="primary-button" onClick={downloadPayrollSummary}>Download Payroll PDF</button>}
+                      </div>
                     </div>
+                    {module.id === 'workers' && (() => {
+                      const workers = workspaceRecords.filter((item) => item.record_type === 'workers')
+                      const activeWorkers = workers.filter((item) => item.data?.status === 'Active').length
+                      const attendanceRows = workspaceRecords.filter((item) => item.record_type === 'attendance')
+                      const totalNet = workers.reduce((sum, worker) => {
+                        const summary = getAttendanceSummary(workspaceRecords, worker.data?.worker_id || worker.id, worker.title, worker.data?.period_start, worker.data?.period_end)
+                        const payroll = calculateWorkerPayroll(summary.entries.length ? { ...worker.data, days_worked: summary.daysWorked, hours_worked: summary.hoursWorked, overtime_hours: summary.overtimeHours } : worker.data)
+                        return sum + payroll.netPay
+                      }, 0)
+                      const money = (value) => `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+                      return (
+                        <div className="worker-payroll-preview" style={{ marginBottom: 18 }}>
+                          <div><span>Total workers</span><strong>{workers.length}</strong></div>
+                          <div><span>Active workers</span><strong>{activeWorkers}</strong></div>
+                          <div><span>Attendance entries</span><strong>{attendanceRows.length}</strong></div>
+                          <div className="worker-net-pay"><span>Current estimated payroll total</span><strong>{money(totalNet)}</strong></div>
+                          <p>Attendance entries are linked to worker IDs. Add attendance in the Attendance module; payroll previews automatically use matching attendance dates when a pay-period range is set.</p>
+                        </div>
+                      )
+                    })()}
                     <form className="operations-form" onSubmit={saveWorkspaceRecord}>
                       <h3>{recordEditingId ? 'Edit record' : `Add ${module.title} record`}</h3>
                       <div className="operations-form-grid">
                         {module.fields.map((field) => (
                           <label key={field}>
                             {fieldLabels[field] || field}
-                            {field === 'project' ? (
+                            {module.id === 'attendance' && field === 'worker_id' ? (
+                              <select value={recordForm.worker_id} required onChange={(e) => {
+                                const selectedWorker = workspaceRecords.find((item) => item.record_type === 'workers' && (item.data?.worker_id || item.id) === e.target.value)
+                                setRecordForm((previous) => ({ ...previous, worker_id: e.target.value, name: selectedWorker?.data?.name || '', project: selectedWorker?.data?.project || previous.project }))
+                              }}>
+                                <option value="">Select a worker</option>
+                                {workspaceRecords.filter((item) => item.record_type === 'workers').map((worker) => (
+                                  <option key={worker.id} value={worker.data?.worker_id || worker.id}>{worker.title}{worker.data?.worker_id ? ` · ${worker.data.worker_id}` : ''}</option>
+                                ))}
+                              </select>
+                            ) : field === 'project' ? (
                               <select value={recordForm.project} onChange={(e) => updateRecordField(field, e.target.value)}>
                                 <option value="">No project selected</option>
                                 {projects.map((project) => <option key={project.id} value={project.name}>{project.name}</option>)}
                               </select>
                             ) : field === 'status' ? (
                               <select value={recordForm.status} onChange={(e) => updateRecordField(field, e.target.value)}>
-                                {(module.id === 'workers' ? ['Active', 'Inactive', 'On Leave'] : ['Pending','In Progress','Completed','Approved','Rejected','Present','Absent','Half Day','Leave','On Hold','Paid','Unpaid','Available','Under Maintenance']).map((status) => <option key={status}>{status}</option>)}
+                                {(module.id === 'workers' ? ['Active', 'Inactive', 'On Leave'] : module.id === 'attendance' ? ['Present', 'Absent', 'Half Day', 'Leave', 'Holiday'] : ['Pending','In Progress','Completed','Approved','Rejected','Present','Absent','Half Day','Leave','On Hold','Paid','Unpaid','Available','Under Maintenance']).map((status) => <option key={status}>{status}</option>)}
                               </select>
                             ) : field === 'wage_basis' ? (
                               <select value={recordForm.wage_basis} onChange={(e) => updateRecordField(field, e.target.value)}>
@@ -3655,10 +3768,11 @@ function calculateEngineering() {
                               <textarea rows="3" value={recordForm[field]} onChange={(e) => updateRecordField(field, e.target.value)} placeholder={`Enter ${fieldLabels[field].toLowerCase()}`} />
                             ) : (
                               <input
-                                type={['date','due_date'].includes(field) ? 'date' : ['amount','quantity','wage_rate','days_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'number' : 'text'}
-                                min={['amount','quantity','wage_rate','days_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? '0' : undefined}
-                                step={['amount','quantity','wage_rate','days_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'any' : undefined}
+                                type={['date','due_date','period_start','period_end'].includes(field) ? 'date' : ['amount','quantity','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'number' : 'text'}
+                                min={['amount','quantity','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? '0' : undefined}
+                                step={['amount','quantity','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'any' : undefined}
                                 value={recordForm[field]}
+                                readOnly={module.id === 'workers' && field === 'worker_id' && Boolean(recordEditingId)}
                                 onChange={(e) => updateRecordField(field, e.target.value)}
                                 placeholder={field === 'salary_period' ? 'Example: December 2026' : `Enter ${fieldLabels[field].toLowerCase()}`}
                                 required={field === 'name'}
@@ -3668,13 +3782,28 @@ function calculateEngineering() {
                         ))}
                       </div>
                       {module.id === 'workers' && (() => {
-                        const payroll = calculateWorkerPayroll(recordForm)
+                        const attendance = getAttendanceSummary(workspaceRecords, recordForm.worker_id || (recordEditingId && workspaceRecords.find((item) => item.id === recordEditingId)?.id), recordForm.name, recordForm.period_start, recordForm.period_end)
+                        const attendanceDriven = attendance.entries.length > 0
+                        const payrollInput = attendanceDriven ? { ...recordForm, days_worked: attendance.daysWorked, hours_worked: attendance.hoursWorked, overtime_hours: attendance.overtimeHours } : recordForm
+                        const payroll = calculateWorkerPayroll(payrollInput)
                         const money = (value) => `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                         return (
                           <div className="worker-payroll-preview">
                             <div>
                               <span>Estimated gross pay</span>
                               <strong>{money(payroll.grossPay)}</strong>
+                            </div>
+                            <div>
+                              <span>Attendance in selected period</span>
+                              <strong>{attendanceDriven ? `${attendance.daysWorked} days · ${attendance.hoursWorked} hrs` : 'Enter manually or record attendance'}</strong>
+                            </div>
+                            <div>
+                              <span>Base pay</span>
+                              <strong>{money(payroll.basePay)}</strong>
+                            </div>
+                            <div>
+                              <span>Overtime pay</span>
+                              <strong>{money(payroll.overtimePay)}</strong>
                             </div>
                             <div>
                               <span>Advances + deductions</span>
@@ -3684,7 +3813,7 @@ function calculateEngineering() {
                               <span>Estimated net pay</span>
                               <strong>{money(payroll.netPay)}</strong>
                             </div>
-                            <p>Calculation: {recordForm.wage_basis === 'Monthly' ? 'monthly rate' : recordForm.wage_basis === 'Hourly' ? 'hourly rate × days × 8 hours' : 'daily rate × days worked'} + overtime − advances − deductions. Verify attendance and agreed wage terms before payment.</p>
+                            <p>{attendanceDriven ? 'Payroll is using saved attendance records for this worker and pay period.' : 'No matching attendance records yet; the manual days/hours fields are used.'} Formula: {recordForm.wage_basis === 'Monthly' ? 'monthly rate × attended days ÷ working days' : recordForm.wage_basis === 'Hourly' ? 'hourly rate × regular hours' : 'daily rate × attended days'} + overtime − advances − deductions.</p>
                           </div>
                         )
                       })()}
@@ -3714,10 +3843,11 @@ function calculateEngineering() {
                             ))}
                           </div>
                           {module.id === 'workers' && (() => {
-                            const payroll = calculateWorkerPayroll(record.data || {})
+                            const attendance = getAttendanceSummary(workspaceRecords, record.data?.worker_id || record.id, record.title, record.data?.period_start, record.data?.period_end)
+                            const payroll = calculateWorkerPayroll(attendance.entries.length ? { ...record.data, days_worked: attendance.daysWorked, hours_worked: attendance.hoursWorked, overtime_hours: attendance.overtimeHours } : (record.data || {}))
                             return (
                               <div className="worker-payroll-saved">
-                                <span>Estimated net pay</span>
+                                <span>Estimated net pay · {attendance.entries.length ? `${attendance.daysWorked} attendance days` : 'manual attendance'}</span>
                                 <strong>₹{payroll.netPay.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
                               </div>
                             )
