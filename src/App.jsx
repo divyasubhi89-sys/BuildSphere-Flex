@@ -2552,6 +2552,13 @@ function calculateEngineering() {
   </button>
 
   <button
+    className={activeQuickAction === 'Engineering Design Studio' ? 'sidebar-link active' : 'sidebar-link'}
+    onClick={() => openQuickAction('Engineering Design Studio')}
+  >
+    📐 Engineering Design Studio
+  </button>
+
+  <button
     className={activeQuickAction === 'Documents' ? 'sidebar-link active' : 'sidebar-link'}
     onClick={() => openQuickAction('Documents')}
   >
@@ -2667,7 +2674,7 @@ function calculateEngineering() {
           </section>
 
           <section className="module-grid">
-            {modules.filter((item) => widgets.includes(item.id)).map((item) => (
+            {modules.filter((item) => widgets.includes(item.id) || item.id === 'design_studio').map((item) => (
               <article className="module-card" key={item.id}>
                 <span className="module-icon">{item.icon}</span>
                 <h3>{item.title}</h3>
