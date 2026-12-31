@@ -79,6 +79,7 @@ const operationsModules = [
 const modules = [
   { id: 'projects', icon: '📁', title: 'My Projects', description: 'Manage your engineering projects.' },
   { id: 'engineering_tools', icon: '🧮', title: 'Engineering Tools', description: 'Explore engineering calculators.' },
+  { id: 'design_studio', icon: '📐', title: 'Engineering Design Studio', description: 'Create 2D CAD drawings, explore 3D concepts and organize engineering discipline layouts.' },
   { id: 'documents', icon: '📄', title: 'Documents', description: 'Organize your project files.' },
   { id: 'ai_assistant', icon: '🤖', title: 'AI Assistant', description: 'Get engineering assistance.' },
   { id: 'reports', icon: '📊', title: 'Reports', description: 'Create project reports.' },
@@ -279,6 +280,19 @@ const [documentPreview, setDocumentPreview] = useState(null)
     steelLength: ''
   })
   const [engineeringResult, setEngineeringResult] = useState(null)
+
+  // Engineering Design Studio: lightweight 2D drafting workspace.
+  const [cadShapes, setCadShapes] = useState([])
+  const [cadTool, setCadTool] = useState('select')
+  const [cadDiscipline, setCadDiscipline] = useState('Architecture')
+  const [cadView, setCadView] = useState('2D')
+  const [cadDesignName, setCadDesignName] = useState('Untitled Drawing')
+  const [cadSelectedId, setCadSelectedId] = useState(null)
+  const [cadZoom, setCadZoom] = useState(1)
+  const [cadUndoStack, setCadUndoStack] = useState([])
+  const [cadRedoStack, setCadRedoStack] = useState([])
+  const [cadSaving, setCadSaving] = useState(false)
+  const [cadPointer, setCadPointer] = useState(null)
 
   const [searchQuery, setSearchQuery] = useState('')
   const [message, setMessage] = useState('')
@@ -961,6 +975,7 @@ function openModule(title) {
   const moduleActions = {
     'My Projects': 'My Projects',
     'Engineering Tools': 'Engineering Tools',
+    'Engineering Design Studio': 'Engineering Design Studio',
     'Documents': 'Documents',
     'AI Assistant': 'AI Assistant',
     'Reports': 'Generate Report',
@@ -1773,6 +1788,147 @@ function calculateEngineering() {
   }
 }
 
+
+
+  function updateCadShapes(nextShapes) {
+    setCadUndoStack((previous) => [...previous, cadShapes].slice(-50))
+    setCadRedoStack([])
+    setCadShapes(nextShapes)
+  }
+
+  function addCadShape(tool, x, y) {
+    const id = `cad-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const base = { id, type: tool, x, y, stroke: '#1d4ed8', strokeWidth: 2, fill: 'none' }
+    let shape = base
+    if (tool === 'line' || tool === 'wall') shape = { ...base, x2: x + (tool === 'wall' ? 150 : 110), y2: y + (tool === 'wall' ? 0 : 70), stroke: tool === 'wall' ? '#334155' : base.stroke, strokeWidth: tool === 'wall' ? 8 : 2 }
+    if (tool === 'rectangle') shape = { ...base, width: 150, height: 95 }
+    if (tool === 'circle') shape = { ...base, r: 42 }
+    if (tool === 'dimension') shape = { ...base, type: 'dimension', x2: x + 120, y2: y, label: '1200 mm', stroke: '#d97706' }
+    if (tool === 'column') shape = { ...base, type: 'rectangle', width: 28, height: 28, fill: '#cbd5e1', label: 'Column' }
+    if (tool === 'beam') shape = { ...base, type: 'line', x2: x + 140, y2: y, stroke: '#475569', strokeWidth: 7, label: 'Beam' }
+    if (tool === 'electrical') shape = { ...base, type: 'symbol', symbol: 'electrical', label: 'DB' }
+    if (tool === 'light') shape = { ...base, type: 'symbol', symbol: 'light', label: 'L' }
+    if (tool === 'plumbing') shape = { ...base, type: 'symbol', symbol: 'plumbing', label: 'P' }
+    if (tool === 'hvac') shape = { ...base, type: 'symbol', symbol: 'hvac', label: 'AHU' }
+    updateCadShapes([...cadShapes, shape])
+    setCadSelectedId(id)
+  }
+
+  function handleCadCanvasClick(event) {
+    if (cadTool === 'select') return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - bounds.left) / cadZoom
+    const y = (event.clientY - bounds.top) / cadZoom
+    addCadShape(cadTool, x, y)
+  }
+
+  function undoCad() {
+    if (!cadUndoStack.length) return
+    const previous = cadUndoStack[cadUndoStack.length - 1]
+    setCadRedoStack((stack) => [...stack, cadShapes])
+    setCadShapes(previous)
+    setCadUndoStack((stack) => stack.slice(0, -1))
+    setCadSelectedId(null)
+  }
+
+  function redoCad() {
+    if (!cadRedoStack.length) return
+    const next = cadRedoStack[cadRedoStack.length - 1]
+    setCadUndoStack((stack) => [...stack, cadShapes])
+    setCadShapes(next)
+    setCadRedoStack((stack) => stack.slice(0, -1))
+  }
+
+  function moveCadSelection(dx, dy) {
+    if (!cadSelectedId) return
+    updateCadShapes(cadShapes.map((shape) => shape.id === cadSelectedId ? {
+      ...shape, x: shape.x + dx, y: shape.y + dy,
+      ...(shape.x2 !== undefined ? { x2: shape.x2 + dx, y2: shape.y2 + dy } : {})
+    } : shape))
+  }
+
+  function deleteCadSelection() {
+    if (!cadSelectedId) return
+    updateCadShapes(cadShapes.filter((shape) => shape.id !== cadSelectedId))
+    setCadSelectedId(null)
+  }
+
+  function exportCadSvg() {
+    const svg = document.getElementById('buildsphere-cad-canvas')
+    if (!svg) return
+    const clone = svg.cloneNode(true)
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    const source = new XMLSerializer().serializeToString(clone)
+    const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${(cadDesignName || 'drawing').replace(/[^a-z0-9-_]/gi, '-')}.svg`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function exportCadDxf() {
+    const entities = cadShapes.map((shape) => {
+      if (shape.type === 'line' || shape.type === 'wall' || shape.type === 'dimension') {
+        return `0\nLINE\n8\n${cadDiscipline.toUpperCase()}\n10\n${shape.x}\n20\n${shape.y}\n11\n${shape.x2}\n21\n${shape.y2}\n`
+      }
+      if (shape.type === 'circle') return `0\nCIRCLE\n8\n${cadDiscipline.toUpperCase()}\n10\n${shape.x}\n20\n${shape.y}\n40\n${shape.r}\n`
+      if (shape.type === 'rectangle') {
+        return `0\nLWPOLYLINE\n8\n${cadDiscipline.toUpperCase()}\n90\n4\n70\n1\n10\n${shape.x}\n20\n${shape.y}\n10\n${shape.x + shape.width}\n20\n${shape.y}\n10\n${shape.x + shape.width}\n20\n${shape.y + shape.height}\n10\n${shape.x}\n20\n${shape.y + shape.height}\n`
+      }
+      return ''
+    }).join('')
+    const content = `0\nSECTION\n2\nHEADER\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF\n`
+    const blob = new Blob([content], { type: 'application/dxf' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${(cadDesignName || 'drawing').replace(/[^a-z0-9-_]/gi, '-')}.dxf`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function saveCadDesign() {
+    if (!session?.user?.id) {
+      setError('Please log in to save this drawing.')
+      return
+    }
+    if (!cadDesignName.trim()) {
+      setError('Enter a drawing name before saving.')
+      return
+    }
+    setCadSaving(true)
+    clearMessages()
+    const payload = {
+      user_id: session.user.id,
+      record_type: 'design_studio',
+      title: cadDesignName.trim(),
+      data: { discipline: cadDiscipline, shapes: cadShapes, view: cadView, updated_at: new Date().toISOString() }
+    }
+    const existing = workspaceRecords.find((record) => record.record_type === 'design_studio' && record.title === cadDesignName.trim())
+    const response = existing
+      ? await supabase.from('workspace_records').update({ title: payload.title, data: payload.data, updated_at: new Date().toISOString() }).eq('id', existing.id).eq('user_id', session.user.id).select('*').single()
+      : await supabase.from('workspace_records').insert(payload).select('*').single()
+    if (response.error) {
+      setError(`Could not save drawing: ${response.error.message}`)
+    } else {
+      setWorkspaceRecords((previous) => existing ? previous.map((item) => item.id === existing.id ? response.data : item) : [response.data, ...previous])
+      setMessage('Drawing saved to your BuildSphere workspace.')
+    }
+    setCadSaving(false)
+  }
+
+  function openCadDesign(record) {
+    setCadDesignName(record.title || 'Untitled Drawing')
+    setCadShapes(Array.isArray(record.data?.shapes) ? record.data.shapes : [])
+    setCadDiscipline(record.data?.discipline || 'Architecture')
+    setCadView(record.data?.view || '2D')
+    setCadSelectedId(null)
+    setCadUndoStack([])
+    setCadRedoStack([])
+    clearMessages()
+  }
 
   function updateRecordField(field, value) {
     setRecordForm((previous) => ({ ...previous, [field]: value }))
@@ -3792,6 +3948,100 @@ function calculateEngineering() {
 )}
 
 
+
+
+              {activeQuickAction === 'Engineering Design Studio' && (
+                <section className="design-studio-page">
+                  <div className="operations-page-heading">
+                    <div>
+                      <p className="eyebrow">BUILDSPhERE FLEX · DESIGN</p>
+                      <h2>📐 Engineering Design Studio</h2>
+                      <p>Draft conceptual layouts, organize discipline symbols and save your drawings.</p>
+                    </div>
+                    <div className="operations-form-actions">
+                      <button type="button" onClick={() => setActiveQuickAction('')}>← Back</button>
+                      <button type="button" onClick={saveCadDesign} disabled={cadSaving}>{cadSaving ? 'Saving…' : 'Save Drawing'}</button>
+                    </div>
+                  </div>
+
+                  <div className="operations-form-grid">
+                    <label>Drawing name
+                      <input value={cadDesignName} onChange={(e) => setCadDesignName(e.target.value)} placeholder="e.g. Ground Floor Plan" />
+                    </label>
+                    <label>Design discipline
+                      <select value={cadDiscipline} onChange={(e) => setCadDiscipline(e.target.value)}>
+                        <option>Architecture</option><option>Structural</option><option>Electrical</option><option>Mechanical / HVAC</option><option>Plumbing</option>
+                      </select>
+                    </label>
+                    <label>View
+                      <select value={cadView} onChange={(e) => setCadView(e.target.value)}><option>2D</option><option>3D Concept Preview</option></select>
+                    </label>
+                  </div>
+
+                  <div className="design-studio-toolbar">
+                    {[
+                      ['select','Select'],['line','Line'],['rectangle','Rectangle'],['circle','Circle'],['wall','Wall'],['dimension','Dimension'],
+                      ...(cadDiscipline === 'Structural' ? [['column','Column'],['beam','Beam']] : []),
+                      ...(cadDiscipline === 'Electrical' ? [['electrical','Distribution board'],['light','Light point']] : []),
+                      ...(cadDiscipline === 'Mechanical / HVAC' ? [['hvac','HVAC unit'],['plumbing','Pipe point']] : []),
+                      ...(cadDiscipline === 'Plumbing' ? [['plumbing','Pipe point']] : [])
+                    ].map(([tool, label]) => <button key={tool} type="button" className={cadTool === tool ? 'active' : ''} onClick={() => setCadTool(tool)}>{label}</button>)}
+                    <button type="button" onClick={undoCad} disabled={!cadUndoStack.length}>Undo</button>
+                    <button type="button" onClick={redoCad} disabled={!cadRedoStack.length}>Redo</button>
+                    <button type="button" onClick={() => moveCadSelection(-10, 0)} disabled={!cadSelectedId}>← Move</button><button type="button" onClick={() => moveCadSelection(10, 0)} disabled={!cadSelectedId}>Move →</button><button type="button" onClick={() => moveCadSelection(0, -10)} disabled={!cadSelectedId}>↑ Move</button><button type="button" onClick={() => moveCadSelection(0, 10)} disabled={!cadSelectedId}>↓ Move</button><button type="button" onClick={deleteCadSelection} disabled={!cadSelectedId}>Delete selected</button>
+                    <button type="button" onClick={() => setCadZoom((z) => Math.min(2, z + 0.1))}>Zoom +</button>
+                    <button type="button" onClick={() => setCadZoom((z) => Math.max(0.5, z - 0.1))}>Zoom −</button>
+                    <button type="button" onClick={exportCadSvg}>Export SVG</button>
+                    <button type="button" onClick={exportCadDxf}>Export DXF</button>
+                  </div>
+
+                  {cadView === '2D' ? (
+                    <div className="design-canvas-wrap">
+                      <svg id="buildsphere-cad-canvas" viewBox={`0 0 ${1000 / cadZoom} ${650 / cadZoom}`} role="img" aria-label="2D CAD drafting canvas" onClick={handleCadCanvasClick} style={{ width: '100%', minHeight: '420px', background: '#fff', touchAction: 'manipulation', cursor: cadTool === 'select' ? 'default' : 'crosshair' }}>
+                        <defs><pattern id="cad-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" strokeWidth="1"/></pattern></defs>
+                        <rect width="1000" height="650" fill="url(#cad-grid)" />
+                        <text x="24" y="34" fill="#64748b" fontSize="13">{cadDesignName} · {cadDiscipline} · Conceptual drafting scale</text>
+                        {cadShapes.map((shape) => {
+                          const selected = shape.id === cadSelectedId
+                          const common = { stroke: selected ? '#ef4444' : shape.stroke, strokeWidth: shape.strokeWidth || 2, fill: shape.fill || 'none' }
+                          return <g key={shape.id} onClick={(event) => { event.stopPropagation(); setCadSelectedId(shape.id); setCadTool('select') }} style={{ cursor: 'pointer' }}>
+                            {shape.type === 'line' || shape.type === 'wall' ? <line x1={shape.x} y1={shape.y} x2={shape.x2} y2={shape.y2} {...common}/> : null}
+                            {shape.type === 'rectangle' ? <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} {...common}/> : null}
+                            {shape.type === 'circle' ? <circle cx={shape.x} cy={shape.y} r={shape.r} {...common}/> : null}
+                            {shape.type === 'dimension' ? <g><line x1={shape.x} y1={shape.y} x2={shape.x2} y2={shape.y2} stroke="#d97706" strokeWidth="1.5"/><path d={`M ${shape.x} ${shape.y-6} l 0 12 M ${shape.x2} ${shape.y2-6} l 0 12`} stroke="#d97706"/><text x={(shape.x+shape.x2)/2} y={shape.y-9} textAnchor="middle" fill="#92400e" fontSize="13">{shape.label}</text></g> : null}
+                            {shape.type === 'symbol' ? <g><circle cx={shape.x} cy={shape.y} r="17" fill="#eff6ff" stroke="#2563eb" strokeWidth="2"/><text x={shape.x} y={shape.y+5} textAnchor="middle" fill="#1e40af" fontSize="12">{shape.label}</text></g> : null}
+                            {shape.label && shape.type !== 'dimension' && shape.type !== 'symbol' ? <text x={shape.x+4} y={shape.y-7} fill="#475569" fontSize="12">{shape.label}</text> : null}
+                            {selected ? <circle cx={shape.x} cy={shape.y} r="5" fill="#ef4444"/> : null}
+                          </g>
+                        })}
+                      </svg>
+                    </div>
+                  ) : (
+                    <div className="design-canvas-wrap" style={{ minHeight: 420, display: 'grid', placeItems: 'center', background: '#f1f5f9', overflow: 'hidden' }}>
+                      <svg viewBox="0 0 700 420" style={{ width: '100%', maxWidth: 800 }} role="img" aria-label="Illustrative 3D building concept preview">
+                        <polygon points="170,190 350,90 535,190 350,292" fill="#dbeafe" stroke="#334155" strokeWidth="3"/>
+                        <polygon points="170,190 350,292 350,365 170,260" fill="#bfdbfe" stroke="#334155" strokeWidth="3"/>
+                        <polygon points="350,292 535,190 535,260 350,365" fill="#93c5fd" stroke="#334155" strokeWidth="3"/>
+                        <polygon points="215,190 350,115 490,190 350,265" fill="#eff6ff" stroke="#64748b" strokeWidth="2"/>
+                        <text x="350" y="395" textAnchor="middle" fill="#334155" fontSize="15">Illustrative 3D concept preview · not a BIM or structural model</text>
+                      </svg>
+                    </div>
+                  )}
+
+                  <p className="caption">Tool: {cadTool} · Objects: {cadShapes.length} · Zoom: {Math.round(cadZoom * 100)}%. Select a drawing tool, then tap/click the canvas to place an object. Select an object and use Delete selected to remove it.</p>
+                  <div className="operations-records-heading"><h3>Saved drawings</h3></div>
+                  <div className="operations-record-list">
+                    {workspaceRecords.filter((record) => record.record_type === 'design_studio').map((record) => (
+                      <div className="operations-record-card" key={record.id}>
+                        <div><strong>{record.title}</strong><p>{record.data?.discipline || 'Architecture'} · {record.data?.shapes?.length || 0} objects</p></div>
+                        <div className="operations-record-actions"><button type="button" onClick={() => openCadDesign(record)}>Open</button><button type="button" onClick={() => { setCadDesignName(`${record.title} copy`); setCadShapes(record.data?.shapes || []); }}>Duplicate</button></div>
+                      </div>
+                    ))}
+                    {!workspaceRecords.some((record) => record.record_type === 'design_studio') && <p>No drawings saved yet.</p>}
+                  </div>
+                  <p className="caption">Engineering note: This is a starter drafting and visualization tool. DXF export supports basic line, circle and rectangle geometry. It does not replace AutoCAD, BIM authoring, code-compliant engineering analysis or professional design review.</p>
+                </section>
+              )}
 
               {operationsModules.some((item) => item.title === activeQuickAction) && (() => {
                 const module = operationsModules.find((item) => item.title === activeQuickAction)
