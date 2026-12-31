@@ -293,6 +293,9 @@ const [documentPreview, setDocumentPreview] = useState(null)
   const [cadRedoStack, setCadRedoStack] = useState([])
   const [cadSaving, setCadSaving] = useState(false)
   const [cadPointer, setCadPointer] = useState(null)
+  const [cadProjectId, setCadProjectId] = useState('')
+  const [cadGridVisible, setCadGridVisible] = useState(true)
+  const [cadScale, setCadScale] = useState('1:100')
 
   const [searchQuery, setSearchQuery] = useState('')
   const [message, setMessage] = useState('')
@@ -1810,6 +1813,18 @@ function calculateEngineering() {
     if (tool === 'light') shape = { ...base, type: 'symbol', symbol: 'light', label: 'L' }
     if (tool === 'plumbing') shape = { ...base, type: 'symbol', symbol: 'plumbing', label: 'P' }
     if (tool === 'hvac') shape = { ...base, type: 'symbol', symbol: 'hvac', label: 'AHU' }
+    if (tool === 'door') shape = { ...base, type: 'symbol', symbol: 'door', label: 'D' }
+    if (tool === 'window') shape = { ...base, type: 'symbol', symbol: 'window', label: 'W' }
+    if (tool === 'room') shape = { ...base, type: 'rectangle', width: 180, height: 120, stroke: '#0f766e', label: 'Room' }
+    if (tool === 'slab') shape = { ...base, type: 'rectangle', width: 180, height: 120, fill: '#e2e8f0', stroke: '#64748b', label: 'Slab' }
+    if (tool === 'footing') shape = { ...base, type: 'rectangle', width: 70, height: 70, fill: '#cbd5e1', stroke: '#475569', label: 'Footing' }
+    if (tool === 'rebar') shape = { ...base, type: 'line', x2: x + 130, y2: y, stroke: '#b45309', strokeWidth: 3, label: 'Rebar (concept)' }
+    if (tool === 'socket') shape = { ...base, type: 'symbol', symbol: 'socket', label: 'SO' }
+    if (tool === 'switch') shape = { ...base, type: 'symbol', symbol: 'switch', label: 'S' }
+    if (tool === 'vent') shape = { ...base, type: 'symbol', symbol: 'vent', label: 'V' }
+    if (tool === 'duct') shape = { ...base, type: 'rectangle', width: 130, height: 24, fill: '#dbeafe', stroke: '#2563eb', label: 'Duct' }
+    if (tool === 'drain') shape = { ...base, type: 'symbol', symbol: 'drain', label: 'FD' }
+    if (tool === 'valve') shape = { ...base, type: 'symbol', symbol: 'valve', label: 'VLV' }
     updateCadShapes([...cadShapes, shape])
     setCadSelectedId(id)
   }
@@ -1904,7 +1919,7 @@ function calculateEngineering() {
       user_id: session.user.id,
       record_type: 'design_studio',
       title: cadDesignName.trim(),
-      data: { discipline: cadDiscipline, shapes: cadShapes, view: cadView, updated_at: new Date().toISOString() }
+      data: { discipline: cadDiscipline, shapes: cadShapes, view: cadView, project_id: cadProjectId || null, scale: cadScale, grid_visible: cadGridVisible, updated_at: new Date().toISOString() }
     }
     const existing = workspaceRecords.find((record) => record.record_type === 'design_studio' && record.title === cadDesignName.trim())
     const response = existing
@@ -1924,6 +1939,9 @@ function calculateEngineering() {
     setCadShapes(Array.isArray(record.data?.shapes) ? record.data.shapes : [])
     setCadDiscipline(record.data?.discipline || 'Architecture')
     setCadView(record.data?.view || '2D')
+    setCadProjectId(record.data?.project_id || '')
+    setCadScale(record.data?.scale || '1:100')
+    setCadGridVisible(record.data?.grid_visible !== false)
     setCadSelectedId(null)
     setCadUndoStack([])
     setCadRedoStack([])
@@ -3983,21 +4001,29 @@ function calculateEngineering() {
                     <label>View
                       <select value={cadView} onChange={(e) => setCadView(e.target.value)}><option>2D</option><option>3D Concept Preview</option></select>
                     </label>
+                    <label>Linked project
+                      <select value={cadProjectId} onChange={(e) => setCadProjectId(e.target.value)}><option value="">General workspace drawing</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select>
+                    </label>
+                    <label>Drawing scale
+                      <select value={cadScale} onChange={(e) => setCadScale(e.target.value)}><option>1:50</option><option>1:100</option><option>1:200</option><option>1:500</option><option>Concept / NTS</option></select>
+                    </label>
                   </div>
 
                   <div className="design-studio-toolbar">
                     {[
                       ['select','Select'],['line','Line'],['rectangle','Rectangle'],['circle','Circle'],['wall','Wall'],['dimension','Dimension'],
-                      ...(cadDiscipline === 'Structural' ? [['column','Column'],['beam','Beam']] : []),
-                      ...(cadDiscipline === 'Electrical' ? [['electrical','Distribution board'],['light','Light point']] : []),
-                      ...(cadDiscipline === 'Mechanical / HVAC' ? [['hvac','HVAC unit'],['plumbing','Pipe point']] : []),
-                      ...(cadDiscipline === 'Plumbing' ? [['plumbing','Pipe point']] : [])
+                      ...(cadDiscipline === 'Architecture' ? [['room','Room'],['door','Door'],['window','Window']] : []),
+                      ...(cadDiscipline === 'Structural' ? [['column','Column'],['beam','Beam'],['slab','Slab'],['footing','Footing'],['rebar','Rebar line']] : []),
+                      ...(cadDiscipline === 'Electrical' ? [['electrical','Distribution board'],['light','Light point'],['socket','Socket'],['switch','Switch']] : []),
+                      ...(cadDiscipline === 'Mechanical / HVAC' ? [['hvac','HVAC unit'],['vent','Vent'],['duct','Duct']] : []),
+                      ...(cadDiscipline === 'Plumbing' ? [['plumbing','Pipe point'],['drain','Floor drain'],['valve','Valve']] : [])
                     ].map(([tool, label]) => <button key={tool} type="button" className={cadTool === tool ? 'active' : ''} onClick={() => setCadTool(tool)}>{label}</button>)}
                     <button type="button" onClick={undoCad} disabled={!cadUndoStack.length}>Undo</button>
                     <button type="button" onClick={redoCad} disabled={!cadRedoStack.length}>Redo</button>
                     <button type="button" onClick={() => moveCadSelection(-10, 0)} disabled={!cadSelectedId}>← Move</button><button type="button" onClick={() => moveCadSelection(10, 0)} disabled={!cadSelectedId}>Move →</button><button type="button" onClick={() => moveCadSelection(0, -10)} disabled={!cadSelectedId}>↑ Move</button><button type="button" onClick={() => moveCadSelection(0, 10)} disabled={!cadSelectedId}>↓ Move</button><button type="button" onClick={deleteCadSelection} disabled={!cadSelectedId}>Delete selected</button>
                     <button type="button" onClick={() => setCadZoom((z) => Math.min(2, z + 0.1))}>Zoom +</button>
                     <button type="button" onClick={() => setCadZoom((z) => Math.max(0.5, z - 0.1))}>Zoom −</button>
+                    <button type="button" onClick={() => setCadGridVisible((visible) => !visible)}>{cadGridVisible ? 'Hide grid' : 'Show grid'}</button>
                     <button type="button" onClick={exportCadSvg}>Export SVG</button>
                     <button type="button" onClick={exportCadDxf}>Export DXF</button>
                   </div>
@@ -4006,8 +4032,8 @@ function calculateEngineering() {
                     <div className="design-canvas-wrap">
                       <svg id="buildsphere-cad-canvas" viewBox={`0 0 ${1000 / cadZoom} ${650 / cadZoom}`} role="img" aria-label="2D CAD drafting canvas" onClick={handleCadCanvasClick} style={{ width: '100%', minHeight: '420px', background: '#fff', touchAction: 'manipulation', cursor: cadTool === 'select' ? 'default' : 'crosshair' }}>
                         <defs><pattern id="cad-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" strokeWidth="1"/></pattern></defs>
-                        <rect width="1000" height="650" fill="url(#cad-grid)" />
-                        <text x="24" y="34" fill="#64748b" fontSize="13">{cadDesignName} · {cadDiscipline} · Conceptual drafting scale</text>
+                        {cadGridVisible ? <rect width="1000" height="650" fill="url(#cad-grid)" /> : <rect width="1000" height="650" fill="#fff" />}
+                        <text x="24" y="34" fill="#64748b" fontSize="13">{cadDesignName} · {cadDiscipline} · Scale {cadScale}</text>
                         {cadShapes.map((shape) => {
                           const selected = shape.id === cadSelectedId
                           const common = { stroke: selected ? '#ef4444' : shape.stroke, strokeWidth: shape.strokeWidth || 2, fill: shape.fill || 'none' }
@@ -4016,7 +4042,7 @@ function calculateEngineering() {
                             {shape.type === 'rectangle' ? <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} {...common}/> : null}
                             {shape.type === 'circle' ? <circle cx={shape.x} cy={shape.y} r={shape.r} {...common}/> : null}
                             {shape.type === 'dimension' ? <g><line x1={shape.x} y1={shape.y} x2={shape.x2} y2={shape.y2} stroke="#d97706" strokeWidth="1.5"/><path d={`M ${shape.x} ${shape.y-6} l 0 12 M ${shape.x2} ${shape.y2-6} l 0 12`} stroke="#d97706"/><text x={(shape.x+shape.x2)/2} y={shape.y-9} textAnchor="middle" fill="#92400e" fontSize="13">{shape.label}</text></g> : null}
-                            {shape.type === 'symbol' ? <g><circle cx={shape.x} cy={shape.y} r="17" fill="#eff6ff" stroke="#2563eb" strokeWidth="2"/><text x={shape.x} y={shape.y+5} textAnchor="middle" fill="#1e40af" fontSize="12">{shape.label}</text></g> : null}
+                            {shape.type === 'symbol' ? <g><circle cx={shape.x} cy={shape.y} r="17" fill={shape.symbol === 'light' ? '#fef3c7' : '#eff6ff'} stroke={shape.symbol === 'light' ? '#d97706' : '#2563eb'} strokeWidth="2"/><text x={shape.x} y={shape.y+5} textAnchor="middle" fill="#1e40af" fontSize="11">{shape.label}</text></g> : null}
                             {shape.label && shape.type !== 'dimension' && shape.type !== 'symbol' ? <text x={shape.x+4} y={shape.y-7} fill="#475569" fontSize="12">{shape.label}</text> : null}
                             {selected ? <circle cx={shape.x} cy={shape.y} r="5" fill="#ef4444"/> : null}
                           </g>
@@ -4035,12 +4061,12 @@ function calculateEngineering() {
                     </div>
                   )}
 
-                  <p className="caption">Tool: {cadTool} · Objects: {cadShapes.length} · Zoom: {Math.round(cadZoom * 100)}%. Select a drawing tool, then tap/click the canvas to place an object. Select an object and use Delete selected to remove it.</p>
+                  <p className="caption">Tool: {cadTool} · Objects: {cadShapes.length} · Zoom: {Math.round(cadZoom * 100)}% · Scale: {cadScale} · Project: {projects.find((project) => project.id === cadProjectId)?.name || 'General workspace'}. Select a tool and tap/click the canvas to place an object. Select an object and use the move or delete controls to edit it. All discipline symbols are conceptual placeholders.</p>
                   <div className="operations-records-heading"><h3>Saved drawings</h3></div>
                   <div className="operations-record-list">
                     {workspaceRecords.filter((record) => record.record_type === 'design_studio').map((record) => (
                       <div className="operations-record-card" key={record.id}>
-                        <div><strong>{record.title}</strong><p>{record.data?.discipline || 'Architecture'} · {record.data?.shapes?.length || 0} objects</p></div>
+                        <div><strong>{record.title}</strong><p>{record.data?.discipline || 'Architecture'} · {record.data?.shapes?.length || 0} objects · {projects.find((project) => project.id === record.data?.project_id)?.name || 'General workspace'} · {record.data?.scale || '1:100'}</p></div>
                         <div className="operations-record-actions"><button type="button" onClick={() => openCadDesign(record)}>Open</button><button type="button" onClick={() => { setCadDesignName(`${record.title} copy`); setCadShapes(record.data?.shapes || []); }}>Duplicate</button></div>
                       </div>
                     ))}
