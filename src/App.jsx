@@ -58,22 +58,22 @@ const defaultWidgets = [
 ]
 
 const operationsModules = [
-  { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Manage worker profiles, wage rates, attendance, overtime, advances, deductions and payroll estimates.', fields: ['name', 'worker_id', 'role', 'project', 'contact', 'status', 'wage_basis', 'wage_rate', 'working_days', 'days_worked', 'hours_worked', 'overtime_hours', 'overtime_rate', 'advance', 'deductions', 'salary_period', 'period_start', 'period_end', 'date', 'notes'] },
-  { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Record daily worker attendance, hours, half-days, leave and overtime. Attendance automatically feeds payroll.', fields: ['worker_id', 'project', 'date', 'status', 'hours_worked', 'overtime_hours', 'notes'] },
-  { id: 'materials', icon: '🧱', title: 'Material Inventory', description: 'Track opening stock, purchases, material issues, available quantities, stock value and reorder alerts.', fields: ['name', 'project', 'transaction_type', 'quantity', 'unit', 'unit_cost', 'reorder_level', 'date', 'contact', 'notes'] },
-  { id: 'suppliers', icon: '🚚', title: 'Suppliers & Purchases', description: 'Supplier directory, purchase orders and delivery tracking.', fields: ['name', 'contact', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'notes'] },
-  { id: 'site_diary', icon: '📋', title: 'Site Diary', description: 'Daily site progress, conditions, delays, issues and photos links.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'location', 'notes'] },
-  { id: 'expenses', icon: '💳', title: 'Expenses & Budget', description: 'Project expenses, budgets, cost categories and approvals.', fields: ['name', 'project', 'category', 'date', 'amount', 'status', 'contact', 'notes'] },
-  { id: 'invoices', icon: '🧾', title: 'Invoices & Payments', description: 'Invoices, receipts, billing status and payment tracking.', fields: ['name', 'project', 'contact', 'date', 'amount', 'status', 'due_date', 'notes'] },
-  { id: 'quotations', icon: '📑', title: 'Quotations & Estimates', description: 'Client quotations, estimates and BOQ reference records.', fields: ['name', 'project', 'contact', 'date', 'amount', 'status', 'due_date', 'notes'] },
-  { id: 'schedule', icon: '📅', title: 'Schedule & Milestones', description: 'Project milestones, planned dates, progress and dependencies.', fields: ['name', 'project', 'date', 'due_date', 'status', 'assigned_to', 'notes'] },
-  { id: 'team', icon: '🤝', title: 'Team & Collaboration', description: 'Team members, responsibilities, assignments and approvals.', fields: ['name', 'role', 'project', 'contact', 'status', 'date', 'notes'] },
-  { id: 'clients', icon: '🏢', title: 'Clients', description: 'Client profiles, contacts, project links and communication notes.', fields: ['name', 'contact', 'project', 'status', 'date', 'location', 'amount', 'notes'] },
-  { id: 'equipment', icon: '🚜', title: 'Equipment & Machinery', description: 'Equipment register, rentals, maintenance and availability.', fields: ['name', 'project', 'status', 'date', 'due_date', 'quantity', 'unit', 'amount', 'notes'] },
-  { id: 'quality', icon: '🔍', title: 'Quality Control', description: 'Inspections, test records, defects, corrective actions and approvals.', fields: ['name', 'project', 'date', 'status', 'assigned_to', 'location', 'notes'] },
-  { id: 'safety', icon: '🦺', title: 'Safety Management', description: 'Safety checklists, incidents, PPE and corrective actions.', fields: ['name', 'project', 'date', 'status', 'assigned_to', 'location', 'notes'] },
-  { id: 'learning', icon: '🎓', title: 'Learning & Resources', description: 'Learning notes, formula references and engineering resources.', fields: ['name', 'category', 'date', 'status', 'contact', 'location', 'notes'] },
-  { id: 'bim', icon: '🏗️', title: 'Drawings & BIM Register', description: 'Drawing/model register, revisions, discipline and issue status.', fields: ['name', 'project', 'category', 'date', 'status', 'assigned_to', 'notes'] }
+  { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Worker directory, employment details, attendance-linked wages, overtime and payroll.', fields: ['name','worker_id','role','project','contact','email','address','joining_date','status','wage_basis','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions','salary_period','period_start','period_end','date','notes'] },
+  { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Daily attendance, working hours, overtime, leave and payroll-linked worker records.', fields: ['worker_id','project','date','status','shift','hours_worked','overtime_hours','check_in','check_out','location','notes'] },
+  { id: 'materials', icon: '🧱', title: 'Material Inventory', description: 'Material stock ledger, receipts, issues, valuation and reorder alerts.', fields: ['name','material_code','project','transaction_type','quantity','unit','unit_cost','amount','supplier_name','invoice_number','reorder_level','storage_location','date','notes'] },
+  { id: 'suppliers', icon: '🚚', title: 'Suppliers & Purchases', description: 'Supplier directory, purchase orders, material purchases, payment and delivery tracking.', fields: ['name','supplier_id','contact_person','contact','email','address','category','project','purchase_order','material_name','quantity','unit','unit_cost','amount','date','due_date','delivery_status','payment_status','invoice_number','notes'] },
+  { id: 'site_diary', icon: '📋', title: 'Site Diary', description: 'Daily site report covering weather, labour, work progress, materials, delays, issues and safety.', fields: ['name','project','date','location','weather','site_supervisor','work_completed','work_in_progress','progress_percent','workers_present','equipment_used','materials_used','quantity','unit','delay_status','delay_reason','issues','safety_observations','corrective_actions','photo_links','document_links','notes'] },
+  { id: 'expenses', icon: '💳', title: 'Expenses & Budget', description: 'Project budgets, expense claims, cost categories, approvals and balance tracking.', fields: ['name','project','category','expense_type','date','amount','payment_method','paid_to','receipt_reference','status','approved_by','budget_amount','notes'] },
+  { id: 'invoices', icon: '🧾', title: 'Invoices & Payments', description: 'Client invoices, billing milestones, receipts, due dates and outstanding balances.', fields: ['name','invoice_number','project','contact','date','due_date','amount','tax_percent','tax_amount','total_amount','paid_amount','balance_amount','payment_method','payment_reference','status','notes'] },
+  { id: 'quotations', icon: '📑', title: 'Quotations & Estimates', description: 'Client quotations, BOQ estimates, validity, tax and approval tracking.', fields: ['name','quotation_number','project','contact','date','due_date','valid_until','category','quantity','unit','unit_cost','amount','tax_percent','total_amount','status','terms_conditions','notes'] },
+  { id: 'schedule', icon: '📅', title: 'Schedule & Milestones', description: 'Project activities, planned and actual dates, dependencies, owners and progress.', fields: ['name','project','category','date','due_date','actual_start','actual_finish','status','progress_percent','assigned_to','priority','dependency','duration_days','notes'] },
+  { id: 'team', icon: '🤝', title: 'Team & Collaboration', description: 'Team directory, project responsibilities, assignments and approval status.', fields: ['name','role','project','contact','email','assigned_to','responsibility','permission_level','status','date','notes'] },
+  { id: 'clients', icon: '🏢', title: 'Clients', description: 'Client directory, contact details, linked projects and account notes.', fields: ['name','client_id','contact_person','contact','email','address','project','location','status','date','amount','notes'] },
+  { id: 'equipment', icon: '🚜', title: 'Equipment & Machinery', description: 'Equipment register, allocation, rental, maintenance and operating status.', fields: ['name','equipment_id','category','project','assigned_to','quantity','unit','status','location','date','due_date','rental_cost','maintenance_date','next_service_date','operator','notes'] },
+  { id: 'quality', icon: '🔍', title: 'Quality Control', description: 'Inspection plans, test results, non-conformities and corrective action closure.', fields: ['name','project','inspection_type','date','location','inspector','test_reference','result','severity','status','assigned_to','corrective_actions','closure_date','notes'] },
+  { id: 'safety', icon: '🦺', title: 'Safety Management', description: 'Safety inspections, toolbox talks, hazards, incidents, PPE and corrective actions.', fields: ['name','project','safety_type','date','location','reported_by','hazard_category','risk_level','people_involved','ppe_status','status','assigned_to','corrective_actions','incident_reference','notes'] },
+  { id: 'learning', icon: '🎓', title: 'Learning & Resources', description: 'Engineering learning notes, reference material, formulas and progress.', fields: ['name','category','date','resource_type','subject','reference_link','status','progress_percent','contact','location','notes'] },
+  { id: 'bim', icon: '🏗️', title: 'Drawings & BIM Register', description: 'Drawing and model register with discipline, revision, issue and approval tracking.', fields: ['name','project','drawing_number','category','discipline','revision','document_type','date','due_date','status','prepared_by','checked_by','approved_by','file_link','notes'] }
 ]
 
 const modules = [
@@ -298,7 +298,7 @@ const [recordSaving, setRecordSaving] = useState(false)
 const [recordEditingId, setRecordEditingId] = useState(null)
 const [recordSearch, setRecordSearch] = useState('')
 const [recordForm, setRecordForm] = useState({
-  name: '', worker_id: '', role: '', project: '', status: 'Pending', date: '',
+  name: '', worker_id: '', role: '', project: '', status: 'Present', date: '',
   due_date: '', quantity: '', unit: '', amount: '', contact: '',
   category: '', assigned_to: '', location: '', notes: '', transaction_type: 'Opening Stock', unit_cost: '', reorder_level: '', wage_basis: 'Daily',
   wage_rate: '', working_days: '26', days_worked: '', hours_worked: '', overtime_hours: '', overtime_rate: '',
@@ -1781,7 +1781,7 @@ function calculateEngineering() {
   function resetRecordForm() {
     setRecordEditingId(null)
     setRecordForm({
-      name: '', worker_id: '', role: '', project: '', status: activeQuickAction === 'Workers & Payroll' ? 'Active' : 'Pending', date: '',
+      name: '', worker_id: '', role: '', project: '', status: activeQuickAction === 'Workers & Payroll' ? 'Active' : activeQuickAction === 'Attendance' ? 'Present' : 'Pending', date: '',
       due_date: '', quantity: '', unit: '', amount: '', contact: '',
       category: '', assigned_to: '', location: '', notes: '', transaction_type: 'Opening Stock', unit_cost: '', reorder_level: '', wage_basis: 'Daily',
       wage_rate: '', days_worked: '', overtime_hours: '', overtime_rate: '',
@@ -1833,6 +1833,20 @@ function calculateEngineering() {
         return
       }
     }
+    if (module.id === 'suppliers') {
+      if (!recordForm.contact.trim()) {
+        setError('Enter a supplier phone number or contact detail.')
+        return
+      }
+      if (recordForm.quantity !== '' && Number(recordForm.quantity) < 0) {
+        setError('Purchase quantity cannot be negative.')
+        return
+      }
+    }
+    if (module.id === 'site_diary' && !recordForm.date) {
+      setError('Select the site diary report date.')
+      return
+    }
     if (module.id === 'attendance') {
       if (!recordForm.date) {
         setError('Please select the attendance date.')
@@ -1854,7 +1868,8 @@ function calculateEngineering() {
       data: {
         ...recordForm,
         worker_id: module.id === 'workers' && !recordForm.worker_id.trim() ? `WRK-${Date.now().toString().slice(-7)}` : recordForm.worker_id.trim(),
-        amount: recordForm.amount === '' ? null : Number(recordForm.amount),
+        amount: recordForm.amount === '' ? (['suppliers','quotations'].includes(module.id) && recordForm.quantity !== '' && recordForm.unit_cost !== '' ? Number(recordForm.quantity) * Number(recordForm.unit_cost) : null) : Number(recordForm.amount),
+        total_amount: recordForm.total_amount === '' || recordForm.total_amount == null ? (['invoices','quotations'].includes(module.id) ? Number(recordForm.amount || 0) + Number(recordForm.tax_amount || (Number(recordForm.amount || 0) * Number(recordForm.tax_percent || 0) / 100)) : null) : Number(recordForm.total_amount),
         quantity: recordForm.quantity === '' ? null : Number(recordForm.quantity),
         unit_cost: recordForm.unit_cost === '' ? null : Number(recordForm.unit_cost),
         reorder_level: recordForm.reorder_level === '' ? 0 : Number(recordForm.reorder_level)
@@ -1887,6 +1902,7 @@ function calculateEngineering() {
     const data = record.data || {}
     setRecordEditingId(record.id)
     setRecordForm({
+      ...data,
       name: data.name || record.title || '', worker_id: data.worker_id || (record.record_type === 'workers' ? record.id : ''),
       role: data.role || '', project: data.project || '',
       status: data.status || (activeQuickAction === 'Workers & Payroll' ? 'Active' : 'Pending'), date: data.date || '',
@@ -3718,19 +3734,9 @@ function calculateEngineering() {
                   `${item.title} ${JSON.stringify(item.data || {})}`.toLowerCase().includes(recordSearch.toLowerCase())
                 )
                 const fieldLabels = {
-                  name: 'Worker full name', worker_id: module.id === 'attendance' ? 'Select worker' : 'Worker ID', role: 'Job role / designation',
-                  project: 'Assigned project', contact: 'Phone / contact details', status: 'Worker status',
-                  wage_basis: 'Wage calculation type', wage_rate: 'Wage rate (₹)',
-                  working_days: 'Working days in pay period', days_worked: 'Days worked (manual fallback)',
-                  hours_worked: 'Regular hours worked (manual fallback)', overtime_hours: 'Overtime hours',
-                  period_start: 'Pay period start', period_end: 'Pay period end',
-                  overtime_rate: 'Overtime rate per hour (₹)', advance: 'Salary advance (₹)',
-                  deductions: 'Other deductions (₹)', salary_period: 'Salary period',
-                  date: 'Joining / record date', due_date: 'Due date',
-                  quantity: 'Quantity / hours', unit: 'Unit', amount: 'Amount / cost',
-                  category: 'Category', assigned_to: 'Assigned to', location: 'Location',
-                  transaction_type: 'Stock transaction', unit_cost: 'Unit cost (₹)', reorder_level: 'Reorder level',
-                  notes: 'Notes / description'
+                  name: ({ workers: 'Worker full name', suppliers: 'Supplier / company name', site_diary: 'Diary entry title', materials: 'Material name', clients: 'Client / company name', expenses: 'Expense title', invoices: 'Invoice title', quotations: 'Quotation title', equipment: 'Equipment name', quality: 'Inspection title', safety: 'Safety record title', bim: 'Drawing / model title' }[module.id] || 'Record title'),
+                  worker_id: module.id === 'attendance' ? 'Select worker' : 'Worker ID', role: 'Job role / designation', project: 'Assigned project', contact: 'Phone number', email: 'Email address', address: 'Full address', status: 'Status', date: 'Record date', due_date: 'Due date', quantity: 'Quantity', unit: 'Unit', amount: 'Amount / cost (₹)', category: 'Category', assigned_to: 'Assigned to', location: 'Location', notes: 'Notes / description',
+                  wage_basis: 'Wage calculation type', wage_rate: 'Wage rate (₹)', working_days: 'Working days in pay period', days_worked: 'Days worked (manual fallback)', hours_worked: 'Hours worked', overtime_hours: 'Overtime hours', period_start: 'Pay period start', period_end: 'Pay period end', overtime_rate: 'Overtime rate per hour (₹)', advance: 'Salary advance (₹)', deductions: 'Other deductions (₹)', salary_period: 'Salary period', joining_date: 'Joining date', supplier_id: 'Supplier ID', contact_person: 'Contact person', purchase_order: 'Purchase order number', material_name: 'Material name', unit_cost: 'Unit price / cost (₹)', delivery_status: 'Delivery status', payment_status: 'Payment status', invoice_number: 'Invoice number', supplier_name: 'Supplier name', material_code: 'Material code', storage_location: 'Storage location', shift: 'Shift', check_in: 'Check-in time', check_out: 'Check-out time', weather: 'Weather conditions', site_supervisor: 'Site supervisor', work_completed: 'Work completed today', work_in_progress: 'Work in progress', progress_percent: 'Progress (%)', workers_present: 'Workers present', equipment_used: 'Equipment used', materials_used: 'Materials used', delay_status: 'Delay status', delay_reason: 'Delay reason', issues: 'Issues encountered', safety_observations: 'Safety observations', corrective_actions: 'Corrective actions', photo_links: 'Site photo links', document_links: 'Supporting document links', expense_type: 'Expense type', payment_method: 'Payment method', paid_to: 'Paid to', receipt_reference: 'Receipt reference', approved_by: 'Approved by', budget_amount: 'Project budget (₹)', tax_percent: 'Tax (%)', tax_amount: 'Tax amount (₹)', total_amount: 'Total amount (₹)', paid_amount: 'Amount paid (₹)', balance_amount: 'Balance due (₹)', payment_reference: 'Payment reference', quotation_number: 'Quotation number', valid_until: 'Valid until', terms_conditions: 'Terms and conditions', actual_start: 'Actual start date', actual_finish: 'Actual finish date', priority: 'Priority', dependency: 'Depends on', duration_days: 'Duration (days)', responsibility: 'Responsibility', permission_level: 'Permission level', client_id: 'Client ID', equipment_id: 'Equipment ID', rental_cost: 'Rental cost (₹)', maintenance_date: 'Last maintenance date', next_service_date: 'Next service date', operator: 'Operator', inspection_type: 'Inspection type', inspector: 'Inspector', test_reference: 'Test reference', result: 'Inspection result', severity: 'Severity', closure_date: 'Closure date', safety_type: 'Safety record type', reported_by: 'Reported by', hazard_category: 'Hazard category', risk_level: 'Risk level', people_involved: 'People involved', ppe_status: 'PPE status', incident_reference: 'Incident reference', resource_type: 'Resource type', subject: 'Subject', reference_link: 'Reference link', drawing_number: 'Drawing number', discipline: 'Discipline', revision: 'Revision', document_type: 'Document type', prepared_by: 'Prepared by', checked_by: 'Checked by', file_link: 'Drawing / model file link', transaction_type: 'Stock transaction', reorder_level: 'Reorder level'
                 }
                 return (
                   <div className="operations-page">
@@ -3818,9 +3824,9 @@ function calculateEngineering() {
                                 <option value="">No project selected</option>
                                 {projects.map((project) => <option key={project.id} value={project.name}>{project.name}</option>)}
                               </select>
-                            ) : field === 'status' ? (
-                              <select value={recordForm.status} onChange={(e) => updateRecordField(field, e.target.value)}>
-                                {(module.id === 'workers' ? ['Active', 'Inactive', 'On Leave'] : module.id === 'attendance' ? ['Present', 'Absent', 'Half Day', 'Leave', 'Holiday'] : ['Pending','In Progress','Completed','Approved','Rejected','Present','Absent','Half Day','Leave','On Hold','Paid','Unpaid','Available','Under Maintenance']).map((status) => <option key={status}>{status}</option>)}
+                            ) : (['status','delivery_status','payment_status','weather','delay_status','transaction_type','wage_basis','shift','payment_method','priority','result','severity','risk_level','ppe_status','discipline','document_type','inspection_type','safety_type','expense_type','resource_type','permission_level'].includes(field)) ? (
+                              <select value={recordForm[field] ?? (field === 'status' ? (module.id === 'workers' ? 'Active' : module.id === 'attendance' ? 'Present' : 'Pending') : '')} onChange={(e) => updateRecordField(field, e.target.value)}>
+                                {(field === 'status' && module.id === 'workers' ? ['Active','Inactive','On Leave'] : field === 'status' && module.id === 'attendance' ? ['Present','Absent','Half Day','Leave','Holiday'] : field === 'status' && module.id === 'equipment' ? ['Available','In Use','Under Maintenance','Out of Service'] : field === 'status' && module.id === 'invoices' ? ['Draft','Sent','Partially Paid','Paid','Overdue','Cancelled'] : field === 'status' && module.id === 'quotations' ? ['Draft','Sent','Approved','Rejected','Expired'] : field === 'status' && module.id === 'site_diary' ? ['Draft','Submitted','Reviewed'] : field === 'delivery_status' ? ['Ordered','Confirmed','Dispatched','Partially Delivered','Delivered','Cancelled'] : field === 'payment_status' ? ['Unpaid','Partially Paid','Paid','Overdue'] : field === 'weather' ? ['Sunny','Cloudy','Rainy','Windy','Other'] : field === 'delay_status' ? ['No Delay','Delayed'] : field === 'transaction_type' ? ['Opening Stock','Purchase','Issue','Adjustment'] : field === 'wage_basis' ? ['Daily','Monthly','Hourly'] : field === 'shift' ? ['Day','Night','General'] : field === 'payment_method' ? ['Cash','Bank Transfer','UPI','Cheque','Card','Other'] : field === 'priority' ? ['Low','Medium','High','Urgent'] : field === 'result' ? ['Pass','Fail','Conditional','Not Tested'] : field === 'severity' || field === 'risk_level' ? ['Low','Medium','High','Critical'] : field === 'ppe_status' ? ['Compliant','Partially Compliant','Non-Compliant','Not Checked'] : field === 'discipline' ? ['Civil','Structural','Architectural','Electrical','Mechanical','Plumbing','Fire & Safety','Other'] : field === 'document_type' ? ['Drawing','BIM Model','Specification','As-Built','Shop Drawing','Other'] : field === 'inspection_type' ? ['Material','Workmanship','Structural','Electrical','Plumbing','Safety','Other'] : field === 'safety_type' ? ['Inspection','Toolbox Talk','Hazard','Near Miss','Incident','Training'] : field === 'expense_type' ? ['Material','Labour','Equipment','Transport','Permit','Utilities','Other'] : field === 'resource_type' ? ['Note','Formula','Document','Video','Link','Course'] : field === 'permission_level' ? ['Admin','Editor','Viewer'] : ['Pending','In Progress','Completed','Approved','Rejected','On Hold','Paid','Unpaid','Available','Under Maintenance']).map((option) => <option key={option}>{option}</option>)}
                               </select>
                             ) : field === 'transaction_type' ? (
                               <select value={recordForm.transaction_type} onChange={(e) => updateRecordField(field, e.target.value)}>
@@ -3836,13 +3842,13 @@ function calculateEngineering() {
                                 <option value="Hourly">Hourly wage (8-hour day)</option>
                               </select>
                             ) : field === 'notes' ? (
-                              <textarea rows="3" value={recordForm[field]} onChange={(e) => updateRecordField(field, e.target.value)} placeholder={`Enter ${fieldLabels[field].toLowerCase()}`} />
+                              <textarea rows="3" value={recordForm[field] ?? ''} onChange={(e) => updateRecordField(field, e.target.value)} placeholder={`Enter ${fieldLabels[field].toLowerCase()}`} />
                             ) : (
                               <input
-                                type={['date','due_date','period_start','period_end'].includes(field) ? 'date' : ['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'number' : 'text'}
-                                min={['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? '0' : undefined}
-                                step={['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'any' : undefined}
-                                value={recordForm[field]}
+                                type={['date','due_date','period_start','period_end','joining_date','actual_start','actual_finish','valid_until','maintenance_date','next_service_date','closure_date'].includes(field) ? 'date' : ['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions','progress_percent','workers_present','tax_percent','tax_amount','total_amount','paid_amount','balance_amount','budget_amount','rental_cost','duration_days'].includes(field) ? 'number' : 'text'}
+                                min={['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions','progress_percent','workers_present','tax_percent','tax_amount','total_amount','paid_amount','balance_amount','budget_amount','rental_cost','duration_days'].includes(field) ? '0' : undefined}
+                                step={['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions','progress_percent','workers_present','tax_percent','tax_amount','total_amount','paid_amount','balance_amount','budget_amount','rental_cost','duration_days'].includes(field) ? 'any' : undefined}
+                                value={recordForm[field] ?? ''}
                                 readOnly={module.id === 'workers' && field === 'worker_id' && Boolean(recordEditingId)}
                                 onChange={(e) => updateRecordField(field, e.target.value)}
                                 placeholder={field === 'salary_period' ? 'Example: December 2026' : `Enter ${fieldLabels[field].toLowerCase()}`}
