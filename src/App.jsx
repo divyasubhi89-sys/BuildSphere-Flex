@@ -60,7 +60,7 @@ const defaultWidgets = [
 const operationsModules = [
   { id: 'workers', icon: '👷', title: 'Workers & Payroll', description: 'Manage worker profiles, wage rates, attendance, overtime, advances, deductions and payroll estimates.', fields: ['name', 'worker_id', 'role', 'project', 'contact', 'status', 'wage_basis', 'wage_rate', 'working_days', 'days_worked', 'hours_worked', 'overtime_hours', 'overtime_rate', 'advance', 'deductions', 'salary_period', 'period_start', 'period_end', 'date', 'notes'] },
   { id: 'attendance', icon: '🕒', title: 'Attendance', description: 'Record daily worker attendance, hours, half-days, leave and overtime. Attendance automatically feeds payroll.', fields: ['worker_id', 'project', 'date', 'status', 'hours_worked', 'overtime_hours', 'notes'] },
-  { id: 'materials', icon: '🧱', title: 'Material Inventory', description: 'Material stock, receipts, issues, consumption and reorder levels.', fields: ['name', 'project', 'status', 'quantity', 'unit', 'amount', 'date', 'contact', 'notes'] },
+  { id: 'materials', icon: '🧱', title: 'Material Inventory', description: 'Track opening stock, purchases, material issues, available quantities, stock value and reorder alerts.', fields: ['name', 'project', 'transaction_type', 'quantity', 'unit', 'unit_cost', 'reorder_level', 'date', 'contact', 'notes'] },
   { id: 'suppliers', icon: '🚚', title: 'Suppliers & Purchases', description: 'Supplier directory, purchase orders and delivery tracking.', fields: ['name', 'contact', 'project', 'status', 'date', 'quantity', 'unit', 'amount', 'notes'] },
   { id: 'site_diary', icon: '📋', title: 'Site Diary', description: 'Daily site progress, conditions, delays, issues and photos links.', fields: ['name', 'project', 'date', 'status', 'quantity', 'unit', 'location', 'notes'] },
   { id: 'expenses', icon: '💳', title: 'Expenses & Budget', description: 'Project expenses, budgets, cost categories and approvals.', fields: ['name', 'project', 'category', 'date', 'amount', 'status', 'contact', 'notes'] },
@@ -300,7 +300,7 @@ const [recordSearch, setRecordSearch] = useState('')
 const [recordForm, setRecordForm] = useState({
   name: '', worker_id: '', role: '', project: '', status: 'Pending', date: '',
   due_date: '', quantity: '', unit: '', amount: '', contact: '',
-  category: '', assigned_to: '', location: '', notes: '', wage_basis: 'Daily',
+  category: '', assigned_to: '', location: '', notes: '', transaction_type: 'Opening Stock', unit_cost: '', reorder_level: '', wage_basis: 'Daily',
   wage_rate: '', working_days: '26', days_worked: '', hours_worked: '', overtime_hours: '', overtime_rate: '',
   advance: '', deductions: '', salary_period: '', period_start: '', period_end: ''
 })
@@ -1783,7 +1783,7 @@ function calculateEngineering() {
     setRecordForm({
       name: '', worker_id: '', role: '', project: '', status: activeQuickAction === 'Workers & Payroll' ? 'Active' : 'Pending', date: '',
       due_date: '', quantity: '', unit: '', amount: '', contact: '',
-      category: '', assigned_to: '', location: '', notes: '', wage_basis: 'Daily',
+      category: '', assigned_to: '', location: '', notes: '', transaction_type: 'Opening Stock', unit_cost: '', reorder_level: '', wage_basis: 'Daily',
       wage_rate: '', days_worked: '', overtime_hours: '', overtime_rate: '',
       advance: '', deductions: '', salary_period: '', working_days: '26', hours_worked: '',
       period_start: '', period_end: ''
@@ -1805,6 +1805,33 @@ function calculateEngineering() {
     if (module.id === 'workers' && Number(recordForm.wage_rate) < 0) {
       setError('Wage rate cannot be negative.')
       return
+    }
+    if (module.id === 'materials') {
+      const quantity = Number(recordForm.quantity)
+      if (!recordForm.date) {
+        setError('Please select the material transaction date.')
+        return
+      }
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        setError('Enter a material quantity greater than zero.')
+        return
+      }
+      if (!recordForm.unit) {
+        setError('Please enter the material unit (for example kg, bag, m³ or piece).')
+        return
+      }
+      const matchingRows = workspaceRecords.filter((item) => item.record_type === 'materials' && item.id !== recordEditingId && (item.title || '').trim().toLowerCase() === recordForm.name.trim().toLowerCase() && (item.data?.project || '') === recordForm.project)
+      const existingUnits = matchingRows.find((item) => item.data?.unit)?.data?.unit
+      if (existingUnits && existingUnits !== recordForm.unit) {
+        setError(`This material is already tracked in ${existingUnits}. Use the same unit for consistent stock totals.`)
+        return
+      }
+      const available = matchingRows.reduce((total, item) => total + (item.data?.transaction_type === 'Issue' ? -Number(item.data?.quantity || 0) : Number(item.data?.quantity || 0)), 0)
+      const resultingStock = available + (recordForm.transaction_type === 'Issue' ? -quantity : quantity)
+      if (resultingStock < 0) {
+        setError(`Insufficient stock. Available ${available.toLocaleString()} ${recordForm.unit}; this transaction would make stock negative.`)
+        return
+      }
     }
     if (module.id === 'attendance') {
       if (!recordForm.date) {
@@ -1828,7 +1855,9 @@ function calculateEngineering() {
         ...recordForm,
         worker_id: module.id === 'workers' && !recordForm.worker_id.trim() ? `WRK-${Date.now().toString().slice(-7)}` : recordForm.worker_id.trim(),
         amount: recordForm.amount === '' ? null : Number(recordForm.amount),
-        quantity: recordForm.quantity === '' ? null : Number(recordForm.quantity)
+        quantity: recordForm.quantity === '' ? null : Number(recordForm.quantity),
+        unit_cost: recordForm.unit_cost === '' ? null : Number(recordForm.unit_cost),
+        reorder_level: recordForm.reorder_level === '' ? 0 : Number(recordForm.reorder_level)
       },
       updated_at: new Date().toISOString()
     }
@@ -1864,6 +1893,7 @@ function calculateEngineering() {
       due_date: data.due_date || '', quantity: data.quantity ?? '',
       unit: data.unit || '', amount: data.amount ?? '',
       contact: data.contact || '', category: data.category || '',
+      transaction_type: data.transaction_type || 'Opening Stock', unit_cost: data.unit_cost ?? '', reorder_level: data.reorder_level ?? '',
       assigned_to: data.assigned_to || '', location: data.location || '',
       notes: data.notes || '', wage_basis: data.wage_basis || 'Daily',
       wage_rate: data.wage_rate ?? '', days_worked: data.days_worked ?? '',
@@ -3699,6 +3729,7 @@ function calculateEngineering() {
                   date: 'Joining / record date', due_date: 'Due date',
                   quantity: 'Quantity / hours', unit: 'Unit', amount: 'Amount / cost',
                   category: 'Category', assigned_to: 'Assigned to', location: 'Location',
+                  transaction_type: 'Stock transaction', unit_cost: 'Unit cost (₹)', reorder_level: 'Reorder level',
                   notes: 'Notes / description'
                 }
                 return (
@@ -3713,6 +3744,39 @@ function calculateEngineering() {
                         {module.id === 'workers' && <button type="button" className="primary-button" onClick={downloadPayrollSummary}>Download Payroll PDF</button>}
                       </div>
                     </div>
+                    {module.id === 'materials' && (() => {
+                      const materialRows = workspaceRecords.filter((item) => item.record_type === 'materials')
+                      const inventory = new Map()
+                      materialRows.forEach((item) => {
+                        const data = item.data || {}
+                        const key = `${(item.title || '').trim().toLowerCase()}::${data.project || ''}`
+                        const current = inventory.get(key) || { name: item.title, project: data.project || '', unit: data.unit || '', quantity: 0, reorderLevel: Number(data.reorder_level || 0), receivedQuantity: 0, receivedCost: 0, value: 0 }
+                        const qty = Number(data.quantity || 0)
+                        current.quantity += data.transaction_type === 'Issue' ? -qty : qty
+                        current.unit = data.unit || current.unit
+                        current.reorderLevel = Math.max(current.reorderLevel, Number(data.reorder_level || 0))
+                        if (data.transaction_type !== 'Issue') {
+                          current.receivedQuantity += qty
+                          current.receivedCost += qty * Number(data.unit_cost || 0)
+                        }
+                        current.value = current.quantity > 0 && current.receivedQuantity > 0 ? current.quantity * (current.receivedCost / current.receivedQuantity) : 0
+                        inventory.set(key, current)
+                      })
+                      const stock = [...inventory.values()]
+                      const lowStock = stock.filter((item) => item.quantity <= item.reorderLevel)
+                      const totalValue = stock.reduce((sum, item) => sum + item.value, 0)
+                      const money = (value) => `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                      return (
+                        <div className="worker-payroll-preview inventory-summary">
+                          <div><span>Material types</span><strong>{stock.length}</strong></div>
+                          <div><span>Total transactions</span><strong>{materialRows.length}</strong></div>
+                          <div><span>Low-stock alerts</span><strong>{lowStock.length}</strong></div>
+                          <div className="worker-net-pay"><span>Estimated stock value</span><strong>{money(totalValue)}</strong></div>
+                          {stock.length > 0 && <div className="inventory-stock-list"><strong>Current stock</strong>{stock.map((item) => <p key={`${item.name}-${item.project}`}><b>{item.name}</b>{item.project ? ` · ${item.project}` : ''}: {item.quantity.toLocaleString()} {item.unit} {item.quantity <= item.reorderLevel ? ` — LOW STOCK (reorder at ${item.reorderLevel} ${item.unit})` : ''}</p>)}</div>}
+                          <p>Purchases and opening stock increase available quantity. Issues reduce it. Stock adjustments add a positive correction. Use the same material name, project and unit consistently.</p>
+                        </div>
+                      )
+                    })()}
                     {module.id === 'workers' && (() => {
                       const workers = workspaceRecords.filter((item) => item.record_type === 'workers')
                       const activeWorkers = workers.filter((item) => item.data?.status === 'Active').length
@@ -3758,6 +3822,13 @@ function calculateEngineering() {
                               <select value={recordForm.status} onChange={(e) => updateRecordField(field, e.target.value)}>
                                 {(module.id === 'workers' ? ['Active', 'Inactive', 'On Leave'] : module.id === 'attendance' ? ['Present', 'Absent', 'Half Day', 'Leave', 'Holiday'] : ['Pending','In Progress','Completed','Approved','Rejected','Present','Absent','Half Day','Leave','On Hold','Paid','Unpaid','Available','Under Maintenance']).map((status) => <option key={status}>{status}</option>)}
                               </select>
+                            ) : field === 'transaction_type' ? (
+                              <select value={recordForm.transaction_type} onChange={(e) => updateRecordField(field, e.target.value)}>
+                                <option value="Opening Stock">Opening stock</option>
+                                <option value="Purchase">Purchase / received</option>
+                                <option value="Issue">Issue / used on site</option>
+                                <option value="Adjustment">Stock adjustment (add)</option>
+                              </select>
                             ) : field === 'wage_basis' ? (
                               <select value={recordForm.wage_basis} onChange={(e) => updateRecordField(field, e.target.value)}>
                                 <option value="Daily">Daily wage</option>
@@ -3768,9 +3839,9 @@ function calculateEngineering() {
                               <textarea rows="3" value={recordForm[field]} onChange={(e) => updateRecordField(field, e.target.value)} placeholder={`Enter ${fieldLabels[field].toLowerCase()}`} />
                             ) : (
                               <input
-                                type={['date','due_date','period_start','period_end'].includes(field) ? 'date' : ['amount','quantity','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'number' : 'text'}
-                                min={['amount','quantity','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? '0' : undefined}
-                                step={['amount','quantity','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'any' : undefined}
+                                type={['date','due_date','period_start','period_end'].includes(field) ? 'date' : ['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'number' : 'text'}
+                                min={['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? '0' : undefined}
+                                step={['amount','quantity','unit_cost','reorder_level','wage_rate','working_days','days_worked','hours_worked','overtime_hours','overtime_rate','advance','deductions'].includes(field) ? 'any' : undefined}
                                 value={recordForm[field]}
                                 readOnly={module.id === 'workers' && field === 'worker_id' && Boolean(recordEditingId)}
                                 onChange={(e) => updateRecordField(field, e.target.value)}
@@ -3839,7 +3910,7 @@ function calculateEngineering() {
                           </div>
                           <div className="operations-record-details">
                             {module.fields.filter((field) => field !== 'name' && record.data?.[field] !== '' && record.data?.[field] != null).map((field) => (
-                              <p key={field}><strong>{fieldLabels[field]}:</strong> {field === 'amount' ? Number(record.data[field]).toLocaleString() : String(record.data[field])}</p>
+                              <p key={field}><strong>{fieldLabels[field]}:</strong> {['amount','unit_cost'].includes(field) ? `₹${Number(record.data[field]).toLocaleString('en-IN')}` : String(record.data[field])}</p>
                             ))}
                           </div>
                           {module.id === 'workers' && (() => {
